@@ -179,6 +179,40 @@ test("createRefValue is called once when a Suspense boundary hides and unhides t
   expect(new Set(seen.filter((node) => node != null)).size).toBe(1);
 });
 
+test("createRefValue is called once per host instance in StrictMode and both ref attaches get the same value", async () => {
+  const createRefValue = jest.fn(() => new FakeNativeView());
+  const seen: unknown[] = [];
+
+  const root = createRoot({ createRefValue, isStrictMode: true });
+  await renderWithAct(root, <div ref={(node) => void seen.push(node)} />);
+
+  const attached = seen.filter((node) => node != null);
+  expect(createRefValue).toHaveBeenCalledTimes(1);
+  expect(attached.length).toBeGreaterThan(1);
+  expect(new Set(attached).size).toBe(1);
+  expect(getRootInstance(root).refValue).toBe(attached[0]);
+});
+
+test("a key change remounts the host element, which gets a new ref value", async () => {
+  const createRefValue = jest.fn(() => new FakeNativeView());
+  const ref = createRef<FakeNativeView>();
+
+  const root = createRoot({ createRefValue });
+  await renderWithAct(root, <div key="a" ref={ref} />);
+  const first = ref.current;
+  expect(first).toBeInstanceOf(FakeNativeView);
+  expect(createRefValue).toHaveBeenCalledTimes(1);
+
+  await act(() => {
+    root.render(<div key="b" ref={ref} />);
+  });
+
+  expect(createRefValue).toHaveBeenCalledTimes(2);
+  expect(ref.current).toBeInstanceOf(FakeNativeView);
+  expect(ref.current).not.toBe(first);
+  expect(getRootInstance(root).refValue).toBe(ref.current);
+});
+
 test("refValue creates the value on demand and a ref attached later receives it", async () => {
   const createRefValue = jest.fn(() => new FakeNativeView());
   const root = createRoot({ createRefValue });

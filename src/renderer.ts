@@ -47,6 +47,7 @@ export type RootOptions = {
    * Creates the value refs to a host element receive, instead of its `TestInstance`.
    * Called at most once per host instance, the first time a ref attaches or `instance.refValue`
    * is read. The result is cached for the instance's lifetime.
+   * A remount (for example a changed `key`) creates a new host instance and runs the callback again.
    * Return `undefined` to keep the `TestInstance`, or `null` to give refs `null`.
    */
   createRefValue?: CreateRefValue;

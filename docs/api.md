@@ -36,7 +36,7 @@ const root = createRoot({
 | `undefined`              | the `TestInstance`                   |
 | `null`                   | `null`                               |
 
-- **Lazy and cached.** The callback runs at most once per host instance, the first time a ref attaches or `refValue` is read, whichever comes first. The result (including a `TestInstance` fallback or `null`) is cached for the life of the host instance, so re-renders, new callback refs, and Suspense hiding and unhiding keep the same value. It is not re-run when props change; read current props from the `TestInstance` the callback was given.
+- **Lazy and cached.** The callback runs at most once per host instance, the first time a ref attaches or `refValue` is read, whichever comes first. The result (including a `TestInstance` fallback or `null`) is cached for the life of the host instance, so re-renders, new callback refs, and Suspense hiding and unhiding keep the same value. It is not re-run when props change; read current props from the `TestInstance` the callback was given. A remount (for example a changed `key`) creates a new host instance, so it gets a new value and the callback runs again. StrictMode's double ref attach reuses the same value.
 - **Timing.** A host ref attaches before the owning component's `useLayoutEffect` runs, so layout effects can already use the ref value.
 - **Errors.** If the callback throws, or returns something other than an object, `null`, or `undefined` (for example a string or number), the error propagates (failing the commit when a ref attaches, or the `refValue` read). Nothing is cached, so the next access calls the callback again.
 - **Text nodes and the container.** The callback is never called for them; the container's `refValue` is `null`.
