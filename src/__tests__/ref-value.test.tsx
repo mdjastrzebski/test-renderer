@@ -345,7 +345,7 @@ test("createRefValue reading refValue of its own element throws a clear error an
   expect(element.refValue).toEqual({ custom: true });
 });
 
-test("NitroUI-style component can use the ref value from its ref callback and layout effect", async () => {
+test("a component with a native-style ref can use the ref value from its ref callback and layout effect", async () => {
   class FakeNativeInput {
     onTextChanged: ((text: string) => void) | null = null;
     onBeforeTextChange: ((text: string) => boolean) | null = null;
