@@ -11,6 +11,7 @@ import { containerToJson, instanceToJson } from "./to-json";
 export type TestNode = TestInstance | string;
 
 const instanceMap = new WeakMap<Instance | Container, TestInstance>();
+const refValueMap = new WeakMap<Instance, object | null>();
 
 /**
  * Represents a rendered host element in the test renderer tree.
@@ -73,6 +74,14 @@ export class TestInstance {
   }
 
   /**
+   * What a ref to this element receives: the `TestInstance` itself, or the value produced by the
+   * `createRefValue` root option. `null` for the container.
+   */
+  get refValue(): object | null {
+    return this.instance.tag === Tag.Instance ? TestInstance.getRefValue(this.instance) : null;
+  }
+
+  /**
    * Convert this element to a JSON representation suitable for snapshots.
    *
    * @returns JSON element or null if the element is hidden and hidden nodes are excluded.
@@ -92,6 +101,20 @@ export class TestInstance {
    */
   queryAll(predicate: (instance: TestInstance) => boolean, options?: QueryOptions): TestInstance[] {
     return queryAll(this, predicate, options);
+  }
+
+  /** @internal */
+  static getRefValue(instance: Instance): object | null {
+    const cached = refValueMap.get(instance);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const testInstance = TestInstance.fromInstance(instance);
+    const created = instance.rootContainer.config.createRefValue?.(testInstance);
+    const refValue = created === undefined ? testInstance : created;
+    refValueMap.set(instance, refValue);
+    return refValue;
   }
 
   /** @internal */

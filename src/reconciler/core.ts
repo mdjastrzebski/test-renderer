@@ -261,7 +261,13 @@ export const coreHostConfig = {
       case Tag.Instance: {
         const testInstance = TestInstance.fromInstance(instance);
         nodeToInstanceMap.set(testInstance, instance);
-        return testInstance;
+
+        const refValue = TestInstance.getRefValue(instance);
+        if (refValue !== null) {
+          nodeToInstanceMap.set(refValue, instance);
+        }
+
+        return refValue;
       }
 
       default:
