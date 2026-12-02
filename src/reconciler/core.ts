@@ -262,12 +262,7 @@ export const coreHostConfig = {
         const testInstance = TestInstance.fromInstance(instance);
         nodeToInstanceMap.set(testInstance, instance);
 
-        const refValue = TestInstance.getRefValue(instance);
-        if (refValue !== null) {
-          nodeToInstanceMap.set(refValue, instance);
-        }
-
-        return refValue;
+        return TestInstance.getRefValue(instance);
       }
 
       default:

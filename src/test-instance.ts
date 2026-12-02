@@ -4,6 +4,7 @@ import { CONTAINER_TYPE, Tag } from "./constants";
 import type { QueryOptions } from "./query-all";
 import { queryAll } from "./query-all";
 import type { Container, Instance, TextInstance } from "./reconciler";
+import { nodeToInstanceMap } from "./reconciler/utils";
 import type { JsonElement } from "./to-json";
 import { containerToJson, instanceToJson } from "./to-json";
 
@@ -138,6 +139,9 @@ export class TestInstance {
 
     const refValue = created === undefined ? testInstance : created;
     refValueMap.set(instance, refValue);
+    if (refValue !== null) {
+      nodeToInstanceMap.set(refValue, instance);
+    }
     return refValue;
   }
 
