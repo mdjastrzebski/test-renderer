@@ -41,7 +41,7 @@ const root = createRoot({
 - **Errors.** If the callback throws, or returns something other than an object, `null`, or `undefined` (for example a string or number), the error propagates (failing the commit when a ref attaches, or the `refValue` read). Nothing is cached, so the next access calls the callback again.
 - **Text nodes and the container.** The callback is never called for them; the container's `refValue` is `null`.
 - **Synchronous.** The callback must return synchronously. A returned Promise would become the ref value.
-- **React lookups.** Object results are registered so React's internal lookups from a ref value back to its host instance keep working.
+- **React lookups.** Object results are registered so React's internal lookups from a ref value back to its host instance keep working. These lookups assume each host element gets its own object: if the callback returns one shared object for several elements, the lookup resolves to the most recently created element and is not updated when that element unmounts.
 
 ## `TestInstance`
 
