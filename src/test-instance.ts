@@ -111,7 +111,18 @@ export class TestInstance {
     }
 
     const testInstance = TestInstance.fromInstance(instance);
-    const created = instance.rootContainer.config.createRefValue?.(testInstance);
+    const created: unknown = instance.rootContainer.config.createRefValue?.(testInstance);
+    if (
+      created !== undefined &&
+      created !== null &&
+      typeof created !== "object" &&
+      typeof created !== "function"
+    ) {
+      throw new TypeError(
+        `createRefValue must return an object, null, or undefined, but returned ${typeof created} for <${instance.type}>.`,
+      );
+    }
+
     const refValue = created === undefined ? testInstance : created;
     refValueMap.set(instance, refValue);
     return refValue;

@@ -267,6 +267,29 @@ test("an error thrown by createRefValue propagates from refValue and the next re
   expect(createRefValue).toHaveBeenCalledTimes(2);
 });
 
+test("createRefValue returning a primitive fails the commit with a clear error", async () => {
+  const createRefValue = jest.fn(() => "not-an-object" as unknown as object);
+
+  const root = createRoot({ createRefValue });
+  await expect(renderWithAct(root, <div ref={() => {}} />)).rejects.toThrow(
+    "createRefValue must return an object, null, or undefined, but returned string for <div>.",
+  );
+});
+
+test("createRefValue returning a primitive throws from refValue and nothing is cached", async () => {
+  const createRefValue = jest.fn(() => 42 as unknown as object);
+
+  const root = createRoot({ createRefValue });
+  await renderWithAct(root, <div />);
+  const element = getRootInstance(root);
+
+  expect(() => element.refValue).toThrow(
+    "createRefValue must return an object, null, or undefined, but returned number for <div>.",
+  );
+  expect(() => element.refValue).toThrow(TypeError);
+  expect(createRefValue).toHaveBeenCalledTimes(2);
+});
+
 test("NitroUI-style component can use the ref value from its ref callback and layout effect", async () => {
   class FakeNativeInput {
     onTextChanged: ((text: string) => void) | null = null;

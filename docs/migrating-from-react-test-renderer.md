@@ -47,5 +47,5 @@ Differences to be aware of:
 
 - **Argument**: the callback receives the host element's `TestInstance` (with `type`, `props`, and identity), not a `{ type, props }` object.
 - **Default**: without the option, refs receive the `TestInstance` rather than `null`. Returning `undefined` from the callback also keeps the `TestInstance`; return `null` to get React Test Renderer's `null`.
-- **Caching**: the callback runs at most once per host element, the first time a ref attaches or `instance.refValue` is read, and the result is reused for the element's lifetime. Return an object (not a primitive).
+- **Caching**: the callback runs at most once per host element, the first time a ref attaches or `instance.refValue` is read, and the result is reused for the element's lifetime. Return an object, `null`, or `undefined`; a primitive throws a `TypeError`.
 - **Reading the value in tests**: use `instance.refValue` to get the object a ref received, for example `(element.refValue as MyFakeInput).focus`.
