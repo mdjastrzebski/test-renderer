@@ -5,7 +5,6 @@ This library replaces the deprecated React Test Renderer. The main differences:
 - **Host element focus**: Operates on host components by default, while React Test Renderer worked with a mix of host and composite components. Access the underlying fiber via `unstable_fiber` if needed.
 - **Built on React Reconciler**: Uses React Reconciler to implement a custom renderer.
 - **Exposed reconciler options**: Most React Reconciler configuration options are available through `RootOptions`.
-
 - **Ref values instead of `createNodeMock`**: By default, refs to host elements receive their `TestInstance`, where React Test Renderer gave `null` unless you passed `createNodeMock`. Use the `createRefValue` root option to supply your own ref objects.
 
 For most use cases, the migration is straightforward:
@@ -36,6 +35,8 @@ const tree = TestRenderer.create(<MyComponent />, {
 
 // After (Test Renderer)
 const root = createRoot({
+  // Return `undefined` instead of `null` for other hosts to keep the default `TestInstance` ref;
+  // `null` matches React Test Renderer but breaks identity checks.
   createRefValue: (instance) => (instance.type === "input" ? { focus: jest.fn() } : null),
 });
 await act(async () => {

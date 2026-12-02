@@ -25,7 +25,7 @@ By default, a ref to a host element receives its `TestInstance`. That is handy f
 ```tsx
 const root = createRoot({
   createRefValue: (instance) =>
-    instance.type === "TextInput" ? new FakeNativeTextInput(instance.props.initialText) : undefined,
+    instance.type === "TextInput" ? new MockNativeView(instance.props.initialText) : undefined,
 });
 ```
 
