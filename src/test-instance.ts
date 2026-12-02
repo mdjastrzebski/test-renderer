@@ -4,6 +4,7 @@ import { CONTAINER_TYPE, Tag } from "./constants";
 import type { QueryOptions } from "./query-all";
 import { queryAll } from "./query-all";
 import type { Container, Instance, TextInstance } from "./reconciler";
+import { nodeToInstanceMap } from "./reconciler/utils";
 import type { JsonElement } from "./to-json";
 import { containerToJson, instanceToJson } from "./to-json";
 
@@ -11,6 +12,8 @@ import { containerToJson, instanceToJson } from "./to-json";
 export type TestNode = TestInstance | string;
 
 const instanceMap = new WeakMap<Instance | Container, TestInstance>();
+const refValueMap = new WeakMap<Instance, object | null>();
+const refValuesBeingCreated = new WeakSet<Instance>();
 
 /**
  * Represents a rendered host element in the test renderer tree.
@@ -73,6 +76,14 @@ export class TestInstance {
   }
 
   /**
+   * What a ref to this element receives: the `TestInstance` itself, or the value produced by the
+   * `createRefValue` root option. `null` for the container.
+   */
+  get refValue(): object | null {
+    return this.instance.tag === Tag.Instance ? TestInstance.getRefValue(this.instance) : null;
+  }
+
+  /**
    * Convert this element to a JSON representation suitable for snapshots.
    *
    * @returns JSON element or null if the element is hidden and hidden nodes are excluded.
@@ -92,6 +103,46 @@ export class TestInstance {
    */
   queryAll(predicate: (instance: TestInstance) => boolean, options?: QueryOptions): TestInstance[] {
     return queryAll(this, predicate, options);
+  }
+
+  /** @internal */
+  static getRefValue(instance: Instance): object | null {
+    const cached = refValueMap.get(instance);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    if (refValuesBeingCreated.has(instance)) {
+      throw new Error(
+        `createRefValue must not read refValue of the element it is creating (<${instance.type}>).`,
+      );
+    }
+
+    const testInstance = TestInstance.fromInstance(instance);
+    let created: unknown;
+    refValuesBeingCreated.add(instance);
+    try {
+      created = instance.rootContainer.config.createRefValue?.(testInstance);
+    } finally {
+      refValuesBeingCreated.delete(instance);
+    }
+    if (
+      created !== undefined &&
+      created !== null &&
+      typeof created !== "object" &&
+      typeof created !== "function"
+    ) {
+      throw new TypeError(
+        `createRefValue must return an object, null, or undefined, but returned ${typeof created} for <${instance.type}>.`,
+      );
+    }
+
+    const refValue = created === undefined ? testInstance : created;
+    refValueMap.set(instance, refValue);
+    if (refValue !== null) {
+      nodeToInstanceMap.set(refValue, instance);
+    }
+    return refValue;
   }
 
   /** @internal */

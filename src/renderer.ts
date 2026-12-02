@@ -3,7 +3,7 @@ import { ConcurrentRoot } from "react-reconciler/constants.js";
 
 import { Tag } from "./constants";
 import { measureEnd, measureStart } from "./performance";
-import type { Container, TransformHiddenInstanceProps } from "./reconciler";
+import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { TestInstance } from "./test-instance";
 
@@ -42,6 +42,15 @@ export type RootOptions = {
    * Avoid mutating the provided `props` object.
    */
   transformHiddenInstanceProps?: TransformHiddenInstanceProps;
+
+  /**
+   * Creates the value refs to a host element receive, instead of its `TestInstance`.
+   * Called at most once per host instance, the first time a ref attaches or `instance.refValue`
+   * is read. The result is cached for the instance's lifetime.
+   * A remount (for example a changed `key`) creates a new host instance and runs the callback again.
+   * Return `undefined` to keep the `TestInstance`, or `null` to give refs `null`.
+   */
+  createRefValue?: CreateRefValue;
 
   /** Callback called when React catches an error in an Error Boundary. Called with the error caught by the Error Boundary, and an errorInfo object containing the componentStack. */
   onCaughtError?: ErrorHandler;
@@ -97,6 +106,7 @@ export function createRoot(options?: RootOptions): Root {
       textComponentTypes: options?.textComponentTypes,
       publicTextComponentTypes: options?.publicTextComponentTypes,
       transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
+      createRefValue: options?.createRefValue,
     },
   };
 
