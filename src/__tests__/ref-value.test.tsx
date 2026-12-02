@@ -290,6 +290,27 @@ test("createRefValue returning a primitive throws from refValue and nothing is c
   expect(createRefValue).toHaveBeenCalledTimes(2);
 });
 
+test("createRefValue reading refValue of its own element throws a clear error and recovers", async () => {
+  let shouldReadSelf = true;
+  const createRefValue = jest.fn((instance: TestInstance) => {
+    if (shouldReadSelf) {
+      return instance.refValue;
+    }
+    return { custom: true };
+  });
+
+  const root = createRoot({ createRefValue });
+  await renderWithAct(root, <div />);
+  const element = getRootInstance(root);
+
+  expect(() => element.refValue).toThrow(
+    "createRefValue must not read refValue of the element it is creating (<div>).",
+  );
+
+  shouldReadSelf = false;
+  expect(element.refValue).toEqual({ custom: true });
+});
+
 test("NitroUI-style component can use the ref value from its ref callback and layout effect", async () => {
   class FakeNativeInput {
     onTextChanged: ((text: string) => void) | null = null;

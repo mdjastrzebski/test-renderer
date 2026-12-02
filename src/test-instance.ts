@@ -12,6 +12,7 @@ export type TestNode = TestInstance | string;
 
 const instanceMap = new WeakMap<Instance | Container, TestInstance>();
 const refValueMap = new WeakMap<Instance, object | null>();
+const refValuesBeingCreated = new WeakSet<Instance>();
 
 /**
  * Represents a rendered host element in the test renderer tree.
@@ -110,8 +111,20 @@ export class TestInstance {
       return cached;
     }
 
+    if (refValuesBeingCreated.has(instance)) {
+      throw new Error(
+        `createRefValue must not read refValue of the element it is creating (<${instance.type}>).`,
+      );
+    }
+
     const testInstance = TestInstance.fromInstance(instance);
-    const created: unknown = instance.rootContainer.config.createRefValue?.(testInstance);
+    let created: unknown;
+    refValuesBeingCreated.add(instance);
+    try {
+      created = instance.rootContainer.config.createRefValue?.(testInstance);
+    } finally {
+      refValuesBeingCreated.delete(instance);
+    }
     if (
       created !== undefined &&
       created !== null &&
