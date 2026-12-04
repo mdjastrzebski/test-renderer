@@ -5,7 +5,12 @@ import { attachNativeContainer, detachNativeContainer } from "./container";
 import type { QueryOptions } from "./query-all";
 import { queryAll } from "./query-all";
 import type { Container, Instance } from "./reconciler";
-import { isRootContainer, nodeToInstanceMap } from "./reconciler/utils";
+import {
+  getTreeChildren,
+  getTreeParent,
+  isRootContainer,
+  nodeToInstanceMap,
+} from "./reconciler/utils";
 import type { TestInstance as PublicTestInstance, TestNode } from "./test-instance-type";
 import type { JsonElement } from "./to-json";
 import { containerToJson, instanceToJson } from "./to-json";
@@ -38,7 +43,9 @@ abstract class HostNodeView implements PublicTestInstance {
   }
 
   get parent(): PublicTestInstance | null {
-    const parentNode = this.node.parent;
+    // A container's parent is what it's attached to. Elements skip attached containers.
+    const parentNode =
+      this.node.tag === Tag.Container ? this.node.parent : getTreeParent(this.node);
     if (parentNode == null) {
       return null;
     }
@@ -50,7 +57,7 @@ abstract class HostNodeView implements PublicTestInstance {
     const shouldExcludeHiddenChildren =
       this.node.rootContainer.config.transformHiddenInstanceProps == null;
 
-    return this.node.children
+    return getTreeChildren(this.node.children)
       .filter((child) => !child.isHidden || !shouldExcludeHiddenChildren)
       .map((child) => (child.tag === Tag.Text ? child.text : fromHostNode(child)));
   }

@@ -10,7 +10,8 @@ export type TestNode = TestInstance | string;
  * Represents a rendered host node in the test renderer tree: an element React manages, or a
  * container (a `TestContainer`: `root.container` or a native container from
  * `root.createContainer`). Provides a read-only, DOM-like API for querying and inspecting the
- * tree. Elements and containers nest both ways.
+ * tree. Each tree starts at a container; below it there are only elements and text, because
+ * attached native containers are transparent: their content shows up where they are attached.
  */
 export interface TestInstance {
   /**
@@ -27,14 +28,15 @@ export interface TestInstance {
   readonly props: Record<string, any>;
 
   /**
-   * The parent element or container, or null for the root container and for a detached native
-   * container.
+   * The parent element, or the container at the root of the tree: attached native containers are
+   * skipped. For a native container, what it is attached to. Null for the root container and for
+   * a detached native container.
    */
   readonly parent: TestInstance | null;
 
   /**
-   * Array of child nodes (elements, attached containers and text strings). Hidden children are
-   * excluded by default.
+   * Array of child nodes (elements and text strings). Attached containers are replaced by their
+   * content. Hidden children are excluded by default.
    */
   readonly children: TestNode[];
 
@@ -66,10 +68,10 @@ export interface TestInstance {
   toJSON(): JsonElement | null;
 
   /**
-   * Find all descendant elements and containers matching the predicate.
+   * Find all descendant elements matching the predicate. Attached containers are transparent.
    *
    * @param predicate - Function that returns true for matching nodes. A type guard narrows the
-   * result, for example `(node) => node instanceof TestContainer`.
+   * result.
    * @param options - Optional query configuration.
    * @returns Array of matching nodes in tree order.
    */

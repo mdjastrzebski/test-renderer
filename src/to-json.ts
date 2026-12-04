@@ -1,5 +1,6 @@
 import { Tag } from "./constants";
 import type { Container, HostNode, Instance, TextInstance } from "./reconciler";
+import { getTreeChildren } from "./reconciler/utils";
 
 /** A node in the JSON representation - either a JsonElement or a text string. */
 export type JsonNode = JsonElement | string;
@@ -16,8 +17,9 @@ export type JsonElement = {
 };
 
 /**
- * The root container renders as `<>{...}</>` (empty `type` and `props`). A native container renders
- * like an element. Containers are never hidden: they're not React instances.
+ * Renders a container at the root of a tree: the root container as `<>{...}</>` (empty `type` and
+ * `props`), a detached native container like an element. An attached container never renders: its
+ * content renders in its place (see `childrenToJson`). Containers are never hidden.
  */
 export function containerToJson(container: Container): JsonElement {
   const { children: _children, ...restProps } = container.props;
@@ -60,10 +62,9 @@ export function textInstanceToJson(instance: TextInstance): string | null {
 export function childrenToJson(children: HostNode[]): JsonNode[] {
   const result = [];
 
-  for (const child of children) {
-    if (child.tag === Tag.Container) {
-      result.push(containerToJson(child));
-    } else if (child.tag === Tag.Instance) {
+  // Attached containers are transparent: their content renders in their place.
+  for (const child of getTreeChildren(children)) {
+    if (child.tag === Tag.Instance) {
       const renderedChild = instanceToJson(child);
       if (renderedChild != null) {
         result.push(renderedChild);

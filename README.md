@@ -111,7 +111,7 @@ Renders `children` into `target`, a host element, a native container or `root.co
 
 ### `root.createContainer(type, props?)`
 
-Creates a native container: a view React does not manage, such as a cell of a native list, into which React renders through `createPortal`. The returned `TestContainer` attaches, moves and detaches it under a host element of the same root; once attached, it and its content show up in `queryAll`, `children` and `toJSON()`. See the [API Reference](./docs/api.md#rootcreatecontainertype-props).
+Creates a native container: a view React does not manage, such as a cell of a native list, into which React renders through `createPortal`. The returned `TestContainer` attaches, moves and detaches it under a host element of the same root; once attached, its content shows up in `queryAll`, `children` and `toJSON()` where it is attached, while the container itself stays out of the tree. See the [API Reference](./docs/api.md#rootcreatecontainertype-props).
 
 ### `flushSync(fn)`
 
