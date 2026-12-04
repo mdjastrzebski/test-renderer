@@ -1,5 +1,5 @@
-import { CONTAINER_TYPE, Tag } from "./constants";
-import type { Container, Instance, TextInstance } from "./reconciler";
+import { Tag } from "./constants";
+import type { Container, HostNode, Instance, TextInstance } from "./reconciler";
 
 /** A node in the JSON representation - either a JsonElement or a text string. */
 export type JsonNode = JsonElement | string;
@@ -15,9 +15,10 @@ export type JsonElement = {
   $$typeof: symbol;
 };
 
+/** The root container renders as `<>{...}</>`: its `type` is `''`. Containers have no props. */
 export function containerToJson(container: Container): JsonElement {
   return {
-    type: CONTAINER_TYPE,
+    type: container.type,
     props: {},
     children: childrenToJson(container.children),
     $$typeof: Symbol.for("react.test.json"),
@@ -51,11 +52,13 @@ export function textInstanceToJson(instance: TextInstance): string | null {
   return instance.text;
 }
 
-export function childrenToJson(children: Array<Instance | TextInstance>): JsonNode[] {
+export function childrenToJson(children: HostNode[]): JsonNode[] {
   const result = [];
 
   for (const child of children) {
-    if (child.tag === Tag.Instance) {
+    if (child.tag === Tag.Container) {
+      result.push(containerToJson(child));
+    } else if (child.tag === Tag.Instance) {
       const renderedChild = instanceToJson(child);
       if (renderedChild != null) {
         result.push(renderedChild);

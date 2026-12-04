@@ -18,20 +18,31 @@ export type ReconcilerConfig = {
   createRefValue?: CreateRefValue;
 };
 
+/**
+ * A native view that holds React-managed views.
+ *
+ * The root container is the one React renders into: its `rootContainer` is itself, its `type` is
+ * `''` and it has no parent. Use `isRootContainer` to tell it apart.
+ */
 export type Container = {
   tag: typeof Tag.Container;
-  parent: null;
-  children: Array<Instance | TextInstance>;
+  type: string;
+  parent: Container | Instance | null;
+  children: Array<HostNode>;
+  rootContainer: Container;
   isHidden: false;
   config: ReconcilerConfig;
 };
+
+/** A node in a parent's `children`. */
+export type HostNode = Instance | TextInstance | Container;
 
 export type Instance = {
   tag: typeof Tag.Instance;
   type: string;
   props: Props;
   propsBeforeHiding: Props | null;
-  children: Array<Instance | TextInstance>;
+  children: Array<HostNode>;
   parent: Container | Instance | null;
   rootContainer: Container;
   isHidden: boolean;

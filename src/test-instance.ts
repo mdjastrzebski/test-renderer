@@ -1,9 +1,9 @@
 import type { Fiber } from "react-reconciler";
 
-import { CONTAINER_TYPE, Tag } from "./constants";
+import { Tag } from "./constants";
 import type { QueryOptions } from "./query-all";
 import { queryAll } from "./query-all";
-import type { Container, Instance, TextInstance } from "./reconciler";
+import type { Container, HostNode, Instance } from "./reconciler";
 import { nodeToInstanceMap } from "./reconciler/utils";
 import type { JsonElement } from "./to-json";
 import { containerToJson, instanceToJson } from "./to-json";
@@ -26,9 +26,9 @@ export class TestInstance {
     this.instance = instance;
   }
 
-  /** The element type (e.g., "div", "span"). Empty string for container. */
+  /** The element type (e.g., "div", "span"). Empty string for the root container. */
   get type(): string {
-    return this.instance.tag === Tag.Instance ? this.instance.type : CONTAINER_TYPE;
+    return this.instance.type;
   }
 
   /** The element's props object. */
@@ -49,9 +49,8 @@ export class TestInstance {
 
   /** Array of child nodes (elements and text strings). Hidden children are excluded by default. */
   get children(): TestNode[] {
-    const container =
-      this.instance.tag === Tag.Container ? this.instance : this.instance.rootContainer;
-    const shouldExcludeHiddenChildren = container.config.transformHiddenInstanceProps == null;
+    const shouldExcludeHiddenChildren =
+      this.instance.rootContainer.config.transformHiddenInstanceProps == null;
 
     const result = this.instance.children
       .filter((child) => !child.isHidden || !shouldExcludeHiddenChildren)
@@ -158,12 +157,6 @@ export class TestInstance {
   }
 }
 
-function getTestNodeForInstance(instance: Instance | TextInstance): TestNode {
-  switch (instance.tag) {
-    case Tag.Text:
-      return instance.text;
-
-    case Tag.Instance:
-      return TestInstance.fromInstance(instance);
-  }
+function getTestNodeForInstance(node: HostNode): TestNode {
+  return node.tag === Tag.Text ? node.text : TestInstance.fromInstance(node);
 }
