@@ -40,7 +40,7 @@ test("renders a component", async () => {
 
 ## Documentation
 
-- [API Reference](./docs/api.md): full `RootOptions`, `createPortal`, `root.createContainer`, `flushSync`, `TestInstance` / `TestContainer`, and `QueryOptions`
+- [API Reference](./docs/api.md): full `RootOptions`, `createPortal`, `root.createContainer` / `TestContainer`, `flushSync`, `TestInstance`, and `QueryOptions`
 - [Testing Async Code with `act`](./docs/async-act.md): resolving promises, fake timers, and avoiding leaked `act` scopes
 - [Migrating from React Test Renderer](./docs/migrating-from-react-test-renderer.md)
 - [Performance Metrics](./docs/performance-metrics.md)
@@ -50,11 +50,11 @@ test("renders a component", async () => {
 
 Instead of producing a DOM tree or a native view hierarchy, the renderer builds an in-memory **Test Output Tree**:
 
-- Composed of **`TestChild`ren**, where each node is either:
-  - A **`TestInstance`**: a **`TestElement`** for a host element such as `div` or `View` (`kind: "element"`), or a **`TestContainer`** (`kind: "container"`)
+- Composed of **`TestNode`s**, where each node is either:
+  - A **`TestInstance`**: represents a host element such as `div` or `View`
   - A plain **`string`**: represents a text node
-- A **`TestContainer`** is a native view that holds React content: the root, or a [native container](./docs/api.md#rootcreatecontainertype-props). Attached native containers are transparent: their content shows up where they are attached
-- The root is accessible via `root.container`, a `TestContainer` whose `type` is an empty string
+- The root is accessible via `root.container`, a `TestInstance` whose `type` is an empty string
+- [Native containers](./docs/api.md#rootcreatecontainertype-props) are not part of the tree: once attached, their content shows up where they are attached
 - `TestInstance` nodes are traversable and queryable; see the [`TestInstance`](./docs/api.md#testinstance) API
 
 ## JSON Output Tree
@@ -81,8 +81,8 @@ Creates a new test renderer root instance.
 
 - `render(element: ReactElement)`: Renders a React element into the root. Fragments are supported. Non-element root values such as strings or `null` are not supported. Must be called within `act()`.
 - `unmount()`: Unmounts the root and cleans up. Must be called within `act()`.
-- `container`: The root `TestContainer` that contains the rendered element(s). Use this to query and inspect the rendered tree.
-- `createContainer(type, props?)`: Creates a native container that test code attaches under a host element and React renders into through `createPortal`. See [`root.createContainer`](#rootcreatecontainertype-props) below.
+- `container`: The root `TestInstance` that contains the rendered element(s). Use this to query and inspect the rendered tree.
+- `createContainer(type, props?)`: Creates a native container (a `TestContainer` handle) that test code attaches under a host element and React renders into through `createPortal`. See [`root.createContainer`](#rootcreatecontainertype-props) below.
 
 **Example:**
 

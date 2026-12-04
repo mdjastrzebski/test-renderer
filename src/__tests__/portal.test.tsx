@@ -17,7 +17,6 @@ import { coreHostConfig } from "../reconciler/core";
 import { mutationHostConfig } from "../reconciler/mutation";
 import { createRootContainer } from "../reconciler/utils";
 import { createRoot } from "../renderer";
-import type { TestElement } from "../test-element";
 import type { TestInstance } from "../test-instance";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 import type { JsonNode } from "../to-json";
@@ -28,7 +27,7 @@ beforeEach(() => {
 
 function captureRef(set: (value: TestInstance | null) => void) {
   return (node: unknown) => {
-    set(node as TestElement | null);
+    set(node as TestInstance | null);
   };
 }
 
@@ -79,9 +78,7 @@ function jsonToMarkup(node: JsonNode): string {
 }
 
 function findByType(root: ReturnType<typeof createRoot>, type: string): TestInstance[] {
-  return root.container.queryAll(
-    (node): node is TestElement => node.kind === "element" && node.type === type,
-  );
+  return root.container.queryAll((node) => node.type === type);
 }
 
 function childIds(instance: TestInstance): string[] {
@@ -440,8 +437,8 @@ test("unmounting the target while the portal stays mounted does not throw", asyn
           <section
             ref={(node: unknown) => {
               if (node != null) {
-                target = node as TestElement;
-                setCaptured(node as TestElement);
+                target = node as TestInstance;
+                setCaptured(node as TestInstance);
               }
             }}
           />
@@ -468,7 +465,7 @@ test("unmounting the target while the portal stays mounted does not throw", asyn
 
 test("createPortal rejects invalid targets", async () => {
   expect(() => createPortal(<li />, {})).toThrow(
-    "createPortal(...): target must be a TestInstance (an element, a container or root.container) or a ref value of an element, but received an object ([object Object]).",
+    "createPortal(...): target must be a TestInstance (an element or root.container), a TestContainer, or a ref value of an element, but received an object ([object Object]).",
   );
   expect(() => createPortal(<li />, null as unknown as TestInstance)).toThrow("but received null.");
   expect(() => createPortal(<li />, "section" as unknown as TestInstance)).toThrow(

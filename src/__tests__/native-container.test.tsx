@@ -14,7 +14,6 @@ import type { Container } from "../reconciler";
 import { mutationHostConfig } from "../reconciler/mutation";
 import { createRoot } from "../renderer";
 import type { TestContainer } from "../test-container";
-import type { TestElement } from "../test-element";
 import type { TestInstance } from "../test-instance";
 import { resolveHostNode } from "../test-instance";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
@@ -36,7 +35,7 @@ beforeEach(() => {
 type Root = ReturnType<typeof createRoot>;
 
 /** Runner-neutral rendering of `toJSON()` output; function props (refs) are left out. */
-function markup(instance: TestInstance): string {
+function markup(instance: TestInstance | TestContainer): string {
   const json = instance.toJSON();
   return json == null ? "" : jsonToMarkup(json);
 }
@@ -65,15 +64,7 @@ function findOne(root: Root, type: string): TestInstance {
   return found;
 }
 
-/** The first element of `type`, narrowed to `TestInstance` through `queryAll`'s type guard. */
-function findElement(root: Root, type: string): TestInstance {
-  const [found] = root.container.queryAll(
-    (node): node is TestElement => node.kind === "element" && node.type === type,
-  );
-  return found;
-}
-
-function childIds(instance: TestInstance): string[] {
+function childIds(instance: TestInstance | TestContainer): string[] {
   return instance.children.map((child) =>
     typeof child === "string" ? child : String(child.props.id ?? child.type),
   );
@@ -162,9 +153,6 @@ test("a portal into an attached container is part of the root's tree; the contai
   expect(cell.children).toEqual([row]);
   expect(cell.type).toBe("cell");
   expect(cell.props).toEqual({ id: "c1", children: "ignored" });
-  expect(cell.kind).toBe("container");
-  expect(cell.unstable_fiber).toBeNull();
-  expect(cell.refValue).toBeNull();
   expect(markup(root.container)).toBe('<><list><li id="row">Row</li></list></>');
   expect(cell.toJSON()).toEqual({
     type: "cell",
@@ -348,8 +336,8 @@ test("detaching a container keeps its portal content mounted until it is re-atta
   expect(markup(root.container)).toBe("<><list></list></>");
   expect(list.children).toEqual([]);
   expect(cell.parent).toBeNull();
-  // A detached container is the root of its own tree.
-  expect(row.parent).toBe(cell);
+  // Content at the top of a detached container has no parent: it's not on screen.
+  expect(row.parent).toBeNull();
   expect(unmount).not.toHaveBeenCalled();
 
   // Detaching again does nothing.
@@ -365,7 +353,6 @@ test("detaching a container keeps its portal content mounted until it is re-atta
 test("containers stay attached to a parent React removed, attach rejects it, and root.unmount() detaches them", async () => {
   const root = createRoot();
   const cell = root.createContainer("cell");
-  const nested = root.createContainer("nested");
 
   function App({ showList }: { showList: boolean }) {
     return (
@@ -379,7 +366,6 @@ test("containers stay attached to a parent React removed, attach rejects it, and
   await renderWithAct(root, <App showList />);
   const list = findOne(root, "list");
   cell.attach(list);
-  nested.attach(cell);
   const row = findOne(root, "li");
 
   await renderWithAct(root, <App showList={false} />);
@@ -398,14 +384,14 @@ test("containers stay attached to a parent React removed, attach rejects it, and
   }).toThrow("parent is an element React has removed.");
   expect(other.parent).toBeNull();
   expect(list.children).toEqual([row]);
-  other.attach(cell);
-  expect(other.parent).toBe(cell);
+  other.attach(root.container);
+  expect(other.parent).toBe(root.container);
 
   const container = root.container;
   await unmountWithAct(root);
   expect(container.children).toEqual([]);
   expect(cell.parent).toBeNull();
-  expect(nested.parent).toBeNull();
+  expect(other.parent).toBeNull();
   expect(list.children).toEqual([]);
   expect(cell.children).toEqual([]);
   expect(row.parent).toBeNull();
@@ -463,23 +449,21 @@ test("Suspense hiding an ancestor leaves its containers out, or keeps their prop
   `);
 });
 
-test("containers have a null refValue and skip createRefValue", () => {
+test("createRefValue is never called for containers", () => {
   const createRefValue = jest.fn(() => ({ native: "view" }));
   const root = createRoot({ createRefValue });
-  const cell = root.createContainer("cell");
-  expect(cell.refValue).toBeNull();
+  root.createContainer("cell");
   expect(root.container.refValue).toBeNull();
   expect(createRefValue).not.toHaveBeenCalled();
 });
 
-test("createPortal and attach accept a TestContainer, a TestInstance, or an element's ref value", async () => {
+test("createPortal accepts a TestContainer, and attach accepts a TestInstance or an element's ref value", async () => {
   class FakeNativeView {
     readonly isNativeView = true;
   }
   const root = createRoot({ createRefValue: () => new FakeNativeView() });
   const first = root.createContainer("cell", { id: "first" });
   const second = root.createContainer("cell", { id: "second" });
-  const inner = root.createContainer("inner");
 
   await renderWithAct(
     root,
@@ -487,67 +471,44 @@ test("createPortal and attach accept a TestContainer, a TestInstance, or an elem
       <list />
       {createPortal(<li id="a" />, first)}
       {createPortal(<li id="b" />, second)}
-      {createPortal(<li id="c" />, inner)}
     </>,
   );
-  const list = findElement(root, "list");
+  const list = findOne(root, "list");
 
   first.attach(list.refValue!);
-  second.attach(list);
-  inner.attach(first);
-  inner.attach(second, 0);
+  second.attach(root.container);
 
-  // `inner` is attached first in `second`, before its portal child `b`.
-  expect(markup(root.container)).toBe(
-    '<><list><li id="a"></li><li id="c"></li><li id="b"></li></list></>',
-  );
-  expect(markup(second)).toBe('<cell id="second"><li id="c"></li><li id="b"></li></cell>');
+  expect(markup(root.container)).toBe('<><list><li id="a"></li></list><li id="b"></li></>');
+  expect(markup(second)).toBe('<cell id="second"><li id="b"></li></cell>');
 });
 
-test("the root container is a TestContainer that cannot be attached or detached", async () => {
+test("the root container is a TestInstance; native containers are only handles", async () => {
   const root = createRoot();
   await renderWithAct(root, <list />);
   const cell = root.createContainer("cell");
   cell.attach(root.container);
 
-  expect(root.container.kind).toBe("container");
-  expect(() => {
-    root.container.attach(findElement(root, "list"));
-  }).toThrow("attach(...): the root container cannot be attached.");
-  expect(() => {
-    root.container.detach();
-  }).toThrow("detach(): the root container cannot be detached.");
+  // The root container is the same TestInstance as without native containers.
+  expect(root.container.type).toBe("");
+  expect(root.container.props).toEqual({});
+  expect(root.container.parent).toBeNull();
+  expect(root.container.unstable_fiber).toBeNull();
+  expect(root.container.constructor.name).toBe("TestInstance");
+  expect("attach" in root.container).toBe(false);
 
-  // Attached containers are transparent: queries only find the root container itself.
-  const isContainer = (node: TestInstance): node is TestContainer => node.kind === "container";
-  expect(root.container.queryAll(isContainer)).toEqual([]);
-  expect(root.container.queryAll(isContainer, { includeSelf: true })).toEqual([root.container]);
-  expect(root.container.children).toEqual([findElement(root, "list")]);
-});
-
-test("kind tells elements from containers and narrows TestInstance", async () => {
-  const root = createRoot();
-  await renderWithAct(root, <list />);
-  const cell = root.createContainer("cell");
-  cell.attach(findOne(root, "list"));
-
-  expect(findOne(root, "list").kind).toBe("element");
-  expect(findOne(root, "list").constructor.name).toBe("TestElement");
-  expect(root.container.constructor.name).toBe("TestContainer");
-  expect(cell.kind).toBe("container");
-
-  // Type-level: a TestContainer is usable wherever a TestInstance is expected.
-  const asInstance: TestInstance = root.container;
-  const nodes: TestInstance[] = [root.container, cell];
-  expect(asInstance.type).toBe("");
-  expect(nodes.map((node) => node.parent)).toEqual([null, findOne(root, "list")]);
+  // A handle is not a TestInstance, and never shows up in the tree.
+  expect(cell.constructor.name).toBe("TestContainer");
+  expect("unstable_fiber" in cell).toBe(false);
+  expect(root.container.children).toEqual([findOne(root, "list")]);
+  expect(root.container.queryAll(() => true)).toEqual([findOne(root, "list")]);
+  expect(cell.parent).toBe(root.container);
 });
 
 test("attach rejects invalid parents and indexes", async () => {
   const root = createRoot();
   const cell = root.createContainer("cell");
-  const child = root.createContainer("child");
   const other = root.createContainer("other");
+  const third = root.createContainer("third");
 
   await renderWithAct(
     root,
@@ -559,14 +520,13 @@ test("attach rejects invalid parents and indexes", async () => {
   );
   const list = findOne(root, "list");
   cell.attach(list);
-  child.attach(cell);
   other.attach(list);
   const row = cell.children[0] as TestInstance;
 
   expect(() => {
     cell.attach({});
   }).toThrow(
-    "attach(...): parent must be a TestInstance (an element or a container) or a ref value of an element, but received an object ([object Object]).",
+    "attach(...): parent must be a TestInstance (an element or root.container) or a ref value of an element, but received an object ([object Object]).",
   );
   expect(() => {
     cell.attach(null as unknown as object);
@@ -583,21 +543,21 @@ test("attach rejects invalid parents and indexes", async () => {
   expect(() => {
     cell.attach(otherRoot.container);
   }).toThrow("parent belongs to a different root.");
-  expect(() => {
-    cell.attach(otherRoot.createContainer("cell"));
-  }).toThrow("parent belongs to a different root.");
 
-  const cycle =
-    "attach(...): a container cannot be attached to itself or to one of its descendants.";
+  // Containers don't nest.
+  const nesting =
+    "attach(...): a container cannot be attached to another container. Attach it to an element or root.container.";
   expect(() => {
     cell.attach(cell);
-  }).toThrow(cycle);
+  }).toThrow(nesting);
   expect(() => {
-    cell.attach(child);
-  }).toThrow(cycle);
+    cell.attach(other);
+  }).toThrow(nesting);
+
+  // An element rendered into the container itself.
   expect(() => {
     cell.attach(row);
-  }).toThrow(cycle);
+  }).toThrow("attach(...): a container cannot be attached to itself or to one of its descendants.");
 
   // `list` has two containers; excluding `cell`, the index goes from 0 to 1.
   for (const index of [-1, 2, 1.5, Number.NaN]) {
@@ -608,12 +568,12 @@ test("attach rejects invalid parents and indexes", async () => {
     );
   }
   expect(() => {
-    child.attach(list, 3);
+    third.attach(list, 3);
   }).toThrow("between 0 and 2");
 
   // Nothing moved.
   expect(childIds(list)).toEqual(["c", "o"]);
-  expect(child.parent).toBe(cell);
+  expect(third.parent).toBeNull();
 
   cell.attach(list, 1);
   expect(childIds(list)).toEqual(["o", "c"]);
@@ -695,7 +655,7 @@ test("a function ref value of an element works as a createPortal target and an a
   }
 
   await renderWithAct(root, <App withRow={false} />);
-  expect(findElement(root, "list").refValue).toBe(nativeList);
+  expect(findOne(root, "list").refValue).toBe(nativeList);
   cell.attach(nativeList);
   await renderWithAct(root, <App withRow />);
 
@@ -742,10 +702,9 @@ test("several portals into one container appear in mount order", async () => {
   expect(childIds(cell)).toEqual(["b", "a", "c"]);
 });
 
-test("attached containers are transparent at any depth; containers only show as tree roots", async () => {
+test("attached containers are transparent; detached content is off screen", async () => {
   const root = createRoot();
   const cell = root.createContainer("cell", { id: "cell" });
-  const inner = root.createContainer("inner");
   const empty = root.createContainer("cell", { id: "empty" });
 
   await renderWithAct(
@@ -753,36 +712,43 @@ test("attached containers are transparent at any depth; containers only show as 
     <>
       <list id="list" />
       <aside id="aside" />
-      {createPortal(<li id="row">Row</li>, inner)}
+      {createPortal(
+        <li id="row">
+          <b id="inner" />
+        </li>,
+        cell,
+      )}
     </>,
   );
   const list = findOne(root, "list");
   const aside = findOne(root, "aside");
-  inner.attach(cell);
   cell.attach(list);
   empty.attach(aside);
 
-  // Content of nested attached containers sits under the nearest element.
+  // The cell's content sits under the element the cell is attached to.
   const row = findOne(root, "li");
   expect(list.children).toEqual([row]);
   expect(row.parent).toBe(list);
   // An element whose attached containers are all empty has no children.
   expect(aside.children).toEqual([]);
   expect(markup(root.container)).toBe(
-    '<><list id="list"><li id="row">Row</li></list><aside id="aside"></aside></>',
+    '<><list id="list"><li id="row"><b id="inner"></b></li></list><aside id="aside"></aside></>',
   );
 
-  // Handles keep the containers' own structure: their parent is what they're attached to, and
-  // `toJSON()` on a handle prints the container, with nested attached containers transparent.
-  expect(inner.parent).toBe(cell);
+  // The handle shows the cell's own side.
   expect(cell.parent).toBe(list);
   expect(cell.children).toEqual([row]);
-  expect(markup(cell)).toBe('<cell id="cell"><li id="row">Row</li></cell>');
+  expect(markup(cell)).toBe('<cell id="cell"><li id="row"><b id="inner"></b></li></cell>');
+  // The container itself never matches its own queries.
+  expect(cell.queryAll(() => true, { includeSelf: true })).toEqual([row, findOne(root, "b")]);
 
-  // Detaching the outer cell takes the row out of the root's tree; the cell is its new root.
+  // Detached: the content leaves the root's tree, and its top has no parent, so walking up from
+  // any of it never reaches root.container.
+  const inner = findOne(root, "b");
   cell.detach();
   expect(list.children).toEqual([]);
-  expect(row.parent).toBe(cell);
   expect(findByType(root, "li")).toEqual([]);
+  expect(row.parent).toBeNull();
+  expect(inner.parent).toBe(row);
   expect(cell.queryAll((node) => node.type === "li")).toEqual([row]);
 });

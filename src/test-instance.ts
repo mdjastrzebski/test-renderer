@@ -1,56 +1,191 @@
+import type { Fiber } from "react-reconciler";
+
 import { Tag } from "./constants";
+import type { QueryOptions } from "./query-all";
+import { queryAll } from "./query-all";
 import type { Container, Instance } from "./reconciler";
 import { getTreeChildren, getTreeParent, nodeToInstanceMap } from "./reconciler/utils";
-// Circular imports: both class files import this file. They only use each other at call time.
+// Circular import: `test-container.ts` imports this file. Both only use the other at call time.
 import { TestContainer } from "./test-container";
-import { TestElement } from "./test-element";
+import type { JsonElement } from "./to-json";
+import { containerToJson, instanceToJson } from "./to-json";
+
+/** A node in the rendered tree - either a TestInstance or a text string. */
+export type TestNode = TestInstance | string;
+
+const instanceMap = new WeakMap<Instance | Container, TestInstance>();
+const refValueMap = new WeakMap<Instance, object | null>();
+const refValuesBeingCreated = new WeakSet<Instance>();
 
 /**
- * A rendered host node in the test renderer tree: an element React manages (`TestElement`), or a
- * container (`TestContainer`: `root.container`, or a native container from
- * `root.createContainer`). Check `kind` to tell them apart.
+ * Represents a rendered host element in the test renderer tree, or the root container
+ * (`root.container`). Provides a DOM-like API for querying and inspecting rendered components.
  *
- * Each tree starts at a container. Below it there are only elements and text: attached native
- * containers are transparent, so their content shows up where they are attached.
+ * Native containers (`root.createContainer`) are not part of the tree: once attached, they're
+ * transparent, and their content shows up where they are attached.
  */
-export type TestInstance = TestElement | TestContainer;
+export class TestInstance {
+  private instance: Instance | Container;
 
-/** An item of `children`: a `TestInstance` or a text string. */
-export type TestChild = TestInstance | string;
+  private constructor(instance: Instance | Container) {
+    this.instance = instance;
+  }
 
-/** @internal Returns the public node for a host element or container. */
-export function fromHostNode(node: Instance | Container): TestInstance {
-  return node.tag === Tag.Instance
-    ? TestElement.fromInstance(node)
-    : TestContainer.fromContainer(node);
-}
+  /** The element type (e.g., "div", "span"). Empty string for the root container. */
+  get type(): string {
+    return this.instance.type;
+  }
 
-/** @internal The `parent` of an element: attached containers are skipped. */
-export function getParent(node: Instance): TestInstance | null {
-  const parent = getTreeParent(node);
-  return parent == null ? null : fromHostNode(parent);
+  /** The element's props object. Empty for the root container. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  get props(): Record<string, any> {
+    return this.instance.props;
+  }
+
+  /**
+   * The parent element, or the root container. `null` for the root container, and for the
+   * top-level content of a detached native container, which is not on screen.
+   */
+  get parent(): TestInstance | null {
+    const parent = getTreeParent(this.instance);
+    return parent == null ? null : TestInstance.fromInstance(parent);
+  }
+
+  /**
+   * Array of child nodes (elements and text strings). Attached native containers are replaced by
+   * their content. Hidden children are excluded by default.
+   */
+  get children(): TestNode[] {
+    return getChildren(this.instance);
+  }
+
+  /**
+   * Access to the underlying React Fiber node. This is an unstable API that exposes
+   * internal react-reconciler structures which may change without warning in future
+   * React versions. Use with caution and only when absolutely necessary.
+   *
+   * The returned fiber may be either the current fiber or its `alternate`. When React
+   * bails out of a subtree, `.return` pointers inside it may also lead to outdated
+   * ancestor copies, so ancestors' `memoizedProps` read this way can be stale. Resolve
+   * the current copy at each step if you need up-to-date props.
+   *
+   * @returns The Fiber node for this instance, or null if this is the root container.
+   */
+  get unstable_fiber(): Fiber | null {
+    return this.instance.tag === Tag.Instance ? this.instance.unstable_fiber : null;
+  }
+
+  /**
+   * What a ref to this element receives: the `TestInstance` itself, or the value produced by the
+   * `createRefValue` root option. `null` for the root container.
+   */
+  get refValue(): object | null {
+    return this.instance.tag === Tag.Instance ? TestInstance.getRefValue(this.instance) : null;
+  }
+
+  /**
+   * Convert this element to a JSON representation suitable for snapshots.
+   *
+   * @returns JSON element or null if the element is hidden and hidden nodes are excluded.
+   */
+  toJSON(): JsonElement | null {
+    return this.instance.tag === Tag.Container
+      ? containerToJson(this.instance)
+      : instanceToJson(this.instance);
+  }
+
+  /**
+   * Find all descendant elements matching the predicate.
+   *
+   * @param predicate - Function that returns true for matching elements.
+   * @param options - Optional query configuration.
+   * @returns Array of matching elements.
+   */
+  queryAll(predicate: (instance: TestInstance) => boolean, options?: QueryOptions): TestInstance[] {
+    return queryAll(this, predicate, options);
+  }
+
+  /** @internal */
+  static getHostNode(testInstance: TestInstance): Instance | Container {
+    return testInstance.instance;
+  }
+
+  /** @internal */
+  static getRefValue(instance: Instance): object | null {
+    const cached = refValueMap.get(instance);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    if (refValuesBeingCreated.has(instance)) {
+      throw new Error(
+        `createRefValue must not read refValue of the element it is creating (<${instance.type}>).`,
+      );
+    }
+
+    const testInstance = TestInstance.fromInstance(instance);
+    let created: unknown;
+    refValuesBeingCreated.add(instance);
+    try {
+      created = instance.rootContainer.config.createRefValue?.(testInstance);
+    } finally {
+      refValuesBeingCreated.delete(instance);
+    }
+    if (
+      created !== undefined &&
+      created !== null &&
+      typeof created !== "object" &&
+      typeof created !== "function"
+    ) {
+      throw new TypeError(
+        `createRefValue must return an object, null, or undefined, but returned ${typeof created} for <${instance.type}>.`,
+      );
+    }
+
+    const refValue = created === undefined ? testInstance : created;
+    refValueMap.set(instance, refValue);
+    if (refValue !== null) {
+      nodeToInstanceMap.set(refValue, instance);
+    }
+    return refValue;
+  }
+
+  /**
+   * @internal Wraps a host element or the root container. Never called for a native container:
+   * the tree helpers skip them.
+   */
+  static fromInstance(instance: Instance | Container): TestInstance {
+    const testInstance = instanceMap.get(instance);
+    if (testInstance) {
+      return testInstance;
+    }
+
+    const result = new TestInstance(instance);
+    instanceMap.set(instance, result);
+    return result;
+  }
 }
 
 /**
- * @internal The `children` of an element or container: attached containers are replaced by their
- * content, and hidden children are left out by default.
+ * @internal The `children` of an element or container: attached native containers are replaced
+ * by their content, and hidden children are left out by default.
  */
-export function getChildren(node: Instance | Container): TestChild[] {
+export function getChildren(node: Instance | Container): TestNode[] {
   const shouldExcludeHiddenChildren =
     node.rootContainer.config.transformHiddenInstanceProps == null;
 
   return getTreeChildren(node.children)
     .filter((child) => !child.isHidden || !shouldExcludeHiddenChildren)
-    .map((child) => (child.tag === Tag.Text ? child.text : fromHostNode(child)));
+    .map((child) => (child.tag === Tag.Text ? child.text : TestInstance.fromInstance(child)));
 }
 
 /**
- * @internal Resolves a `TestInstance` (element or container) or a ref value of a host element to
- * its host node. Returns `undefined` for anything else.
+ * @internal Resolves a `TestInstance`, a `TestContainer` or a ref value of a host element to its
+ * host node. Returns `undefined` for anything else.
  */
 export function resolveHostNode(value: unknown): Container | Instance | undefined {
-  if (value instanceof TestElement) {
-    return TestElement.getInstance(value);
+  if (value instanceof TestInstance) {
+    return TestInstance.getHostNode(value);
   }
 
   if (value instanceof TestContainer) {

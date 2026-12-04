@@ -8,19 +8,7 @@ All notable changes to `test-renderer` are documented in this file.
 
 - `createPortal` renders into host elements, `root.container` and native containers
 - `flushSync` commits updates synchronously, also inside `act()`
-- `root.createContainer(type, props?)` creates native containers (`TestContainer`): native views that hold React content, which test code attaches, moves and detaches. Attached containers are transparent: their content shows up in the tree where they are attached, and the containers themselves don't
-- New `kind` field on every node: `"element"` or `"container"`. Checking it narrows `TestInstance` to `TestElement` or `TestContainer`
-- New exported types `TestElement` and `TestContainer`. `root.container` is typed as `TestContainer`, and `createRefValue` receives a `TestElement`
-- `queryAll` accepts a type-guard predicate and narrows its result, for example `queryAll((node) => node.kind === "element")` returns `TestElement[]`
-
-### Breaking Changes
-
-- The `TestNode` type (`TestInstance | string`, the items of `children`) is renamed to `TestChild`
-- `TestInstance` is now a union type, `TestElement | TestContainer`, so code that extends or implements it has to use `TestElement` or `TestContainer`
-
-### Notes
-
-- Jest snapshots of `root.container` don't change: Jest serializes it through `toJSON()`. Output that skips `toJSON()` (`pretty-format` with `callToJSON: false`) prints `TestContainer` and `TestElement` instead of `TestInstance`
+- `root.createContainer(type, props?)` creates native containers: native views that hold React content, which test code attaches, moves and detaches through the returned `TestContainer` handle. Attached containers are transparent: their content shows up in the tree where they are attached. The tree stays a tree of `TestInstance`s, and existing types and APIs don't change
 
 ## [1.3.0](https://github.com/mdjastrzebski/test-renderer/compare/v1.2.0...v1.3.0) (2026-09-17)
 

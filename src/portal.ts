@@ -4,6 +4,7 @@ import { Tag } from "./constants";
 import type { Container, Instance, PortalContainer } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { unmountedContainers } from "./reconciler/utils";
+import type { TestContainer } from "./test-container";
 import type { TestInstance } from "./test-instance";
 import { resolveHostNode } from "./test-instance";
 import { describeValue } from "./utils";
@@ -19,14 +20,14 @@ const portalContainers = new WeakMap<Container | Instance, PortalContainer>();
  * the order they mounted; a child a portal adds later goes to the end of the target.
  *
  * @param children - What to render into the target.
- * @param target - A `TestInstance`: an element (for example found by a query or received from a
- * ref) or a container (a `TestContainer`, for example `root.container` or one from
- * `root.createContainer`). Or the value a ref received from the `createRefValue` root option.
+ * @param target - A `TestInstance` (an element, for example found by a query or received from a
+ * ref, or `root.container`), a `TestContainer` from `root.createContainer`, or the value a ref
+ * received from the `createRefValue` root option.
  * @param key - Optional key for the portal. Changing it remounts the portal's content.
  */
 export function createPortal(
   children: ReactNode,
-  target: TestInstance | object,
+  target: TestInstance | TestContainer | object,
   key?: string | null,
 ): ReactPortal {
   const hostNode = resolvePortalTarget(target);
@@ -63,6 +64,6 @@ function resolvePortalTarget(target: unknown): Container | Instance {
   }
 
   throw new TypeError(
-    `createPortal(...): target must be a TestInstance (an element, a container or root.container) or a ref value of an element, but received ${describeValue(target)}.`,
+    `createPortal(...): target must be a TestInstance (an element or root.container), a TestContainer, or a ref value of an element, but received ${describeValue(target)}.`,
   );
 }

@@ -7,6 +7,7 @@ import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./
 import { TestReconciler } from "./reconciler";
 import { createRootContainer, unmountedContainers } from "./reconciler/utils";
 import { TestContainer } from "./test-container";
+import { TestInstance } from "./test-instance";
 
 // Refs:
 // https://github.com/facebook/react/blob/main/packages/react-test-renderer/src/ReactFiberConfigTestHost.js
@@ -86,7 +87,7 @@ export type Root = {
   /** Unmount the root and clean up. Must be called within act(). */
   unmount: () => void;
   /** The root container: the native view React renders into. */
-  container: TestContainer;
+  container: TestInstance;
   /**
    * Creates a native container owned by this root. It is detached at first: attach it with
    * `container.attach(parent)`, and render into it with `createPortal(children, container)`.
@@ -177,12 +178,12 @@ export function createRoot(options?: RootOptions): Root {
     render,
     unmount,
     createContainer,
-    get container(): TestContainer {
+    get container(): TestInstance {
       if (container == null) {
         throw new Error("Cannot access .container on unmounted test renderer");
       }
 
-      return TestContainer.fromContainer(container);
+      return TestInstance.fromInstance(container);
     },
   };
 }

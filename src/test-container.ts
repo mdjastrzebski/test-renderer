@@ -1,11 +1,9 @@
 import { attachNativeContainer, detachNativeContainer } from "./container";
 import type { QueryOptions } from "./query-all";
-import { queryAll } from "./query-all";
 import type { Container, Instance } from "./reconciler";
-import { isRootContainer } from "./reconciler/utils";
 // Circular import: `test-instance.ts` imports this file. Both only use the other at call time.
-import type { TestChild, TestInstance } from "./test-instance";
-import { fromHostNode, getChildren, resolveHostNode } from "./test-instance";
+import type { TestInstance, TestNode } from "./test-instance";
+import { getChildren, resolveHostNode, TestInstance as TestInstanceClass } from "./test-instance";
 import type { JsonElement } from "./to-json";
 import { containerToJson } from "./to-json";
 import { describeValue } from "./utils";
@@ -13,13 +11,12 @@ import { describeValue } from "./utils";
 const containerMap = new WeakMap<Container, TestContainer>();
 
 /**
- * A native view that holds React content. React renders into it (`root.render` for the root
- * container, `createPortal` for native containers) but never creates or moves it. Test code,
- * standing in for native code, creates native containers with `root.createContainer` and places
- * them with `attach` and `detach`. Once attached, a native container is transparent: its content
- * shows up in the tree where it is attached.
+ * A handle to a native container: a native view React does not manage, such as a cell of a
+ * native list, into which React renders through `createPortal`. Test code, standing in for native
+ * code, creates it with `root.createContainer` and places it with `attach` and `detach`.
  *
- * Exported from the package as a type only: check `kind` to tell containers from elements.
+ * It is not a `TestInstance` and never shows up in the tree: once attached, it is transparent, and
+ * its content shows up in `children`, `queryAll` and `toJSON()` where it is attached.
  */
 export class TestContainer {
   /** @internal */
@@ -29,97 +26,64 @@ export class TestContainer {
     this.container = container;
   }
 
-  /** `"container"`: tells containers from elements, and narrows `TestInstance` to `TestContainer`. */
-  get kind(): "container" {
-    return "container";
-  }
-
-  /** The type passed to `root.createContainer`. Empty string for the root container. */
+  /** The type passed to `root.createContainer`. */
   get type(): string {
     return this.container.type;
   }
 
-  /** The props passed to `root.createContainer`. Empty for the root container. */
+  /** The props passed to `root.createContainer`. React never changes them. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   get props(): Record<string, any> {
     return this.container.props;
   }
 
-  /**
-   * What this container is attached to, or `null` for the root container and for a detached
-   * native container.
-   */
+  /** The element or root container this container is attached to, or `null` while detached. */
   get parent(): TestInstance | null {
     const parent = this.container.parent;
-    return parent == null ? null : fromHostNode(parent);
+    return parent == null ? null : TestInstanceClass.fromInstance(parent);
   }
 
   /**
-   * Array of child nodes (elements and text strings). Attached native containers are replaced by
-   * their content. Hidden children are excluded by default.
+   * The content React rendered into this container through portals (elements and text strings).
+   * Hidden children are excluded by default.
    */
-  get children(): TestChild[] {
+  get children(): TestNode[] {
     return getChildren(this.container);
   }
 
-  /** `null`: containers are not React instances. */
-  get unstable_fiber(): null {
-    return null;
-  }
-
-  /** `null`: refs never point to a container. */
-  get refValue(): null {
-    return null;
-  }
-
-  /**
-   * Convert this container to a JSON representation suitable for snapshots. The root container
-   * renders as a fragment, a native container like an element.
-   */
+  /** Convert this container and its content to a JSON representation. It renders like an element. */
   toJSON(): JsonElement {
     return containerToJson(this.container);
   }
 
   /**
-   * Find all descendant nodes matching the predicate.
+   * Find all elements in this container's content matching the predicate. The container itself
+   * never matches: it's not a `TestInstance`.
    *
-   * @param predicate - Function that returns true for matching nodes. A type guard narrows the
-   * result, for example `(node) => node.kind === "element"`.
-   * @param options - Optional query configuration.
-   * @returns Array of matching nodes in tree order.
+   * @param predicate - Function that returns true for matching elements.
+   * @param options - Optional query configuration. `includeSelf` has no effect.
+   * @returns Array of matching elements in tree order.
    */
-  queryAll<T extends TestInstance>(
-    predicate: (instance: TestInstance) => instance is T,
-    options?: QueryOptions,
-  ): T[];
-  queryAll(predicate: (instance: TestInstance) => boolean, options?: QueryOptions): TestInstance[];
   queryAll(predicate: (instance: TestInstance) => boolean, options?: QueryOptions): TestInstance[] {
-    return queryAll(this, predicate, options);
+    return this.children.flatMap((child) =>
+      typeof child === "string" ? [] : child.queryAll(predicate, { ...options, includeSelf: true }),
+    );
   }
 
   /**
    * Attaches the container to `parent` at `index` among the parent's attached containers
-   * (default: last). Moves it when it's already attached, also to another parent. Throws for the
-   * root container.
+   * (default: last). Moves it when it's already attached, also to another parent.
    *
-   * @param parent - A host element or container of the same root (a `TestInstance`), or an
-   * element's ref value.
+   * @param parent - A host element or `root.container` of the same root (a `TestInstance`), or an
+   * element's ref value. Not another container.
    * @param index - Position among the parent's attached containers, from 0 to their count.
    */
   attach(parent: TestInstance | object, index?: number): void {
-    if (isRootContainer(this.container)) {
-      throw new Error("attach(...): the root container cannot be attached.");
-    }
-
     attachNativeContainer(this.container, () => resolveAttachParent(parent), index);
   }
 
-  /** Detaches the container. Does nothing when it's detached. Throws for the root container. */
+  /** Detaches the container. Does nothing when it's detached. */
   detach(): void {
-    if (isRootContainer(this.container)) {
-      throw new Error("detach(): the root container cannot be detached.");
-    }
-
     detachNativeContainer(this.container);
   }
 
@@ -142,10 +106,16 @@ export class TestContainer {
 }
 
 function resolveAttachParent(parent: unknown): Container | Instance {
+  if (parent instanceof TestContainer) {
+    throw new TypeError(
+      "attach(...): a container cannot be attached to another container. Attach it to an element or root.container.",
+    );
+  }
+
   const parentNode = resolveHostNode(parent);
   if (parentNode === undefined) {
     throw new TypeError(
-      `attach(...): parent must be a TestInstance (an element or a container) or a ref value of an element, but received ${describeValue(parent)}.`,
+      `attach(...): parent must be a TestInstance (an element or root.container) or a ref value of an element, but received ${describeValue(parent)}.`,
     );
   }
 
