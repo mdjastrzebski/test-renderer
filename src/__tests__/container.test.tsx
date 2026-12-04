@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 
-import { attachContainer, createContainer, detachContainer } from "../native-container";
+import { attachContainer, createContainer, detachContainer } from "../container";
 import { createPortal } from "../portal";
 import type { Container } from "../reconciler";
 import { mutationHostConfig } from "../reconciler/mutation";
