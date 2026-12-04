@@ -1,11 +1,12 @@
 import { isValidElement, type ReactElement } from "react";
 import { ConcurrentRoot } from "react-reconciler/constants.js";
 
+import { createNativeContainer, detachRootContainers } from "./container";
 import { measureEnd, measureStart } from "./performance";
 import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
-import { createRootContainer } from "./reconciler/utils";
-import { TestInstance } from "./test-instance";
+import { createRootContainer, unmountedContainers } from "./reconciler/utils";
+import { TestContainer } from "./test-instance";
 
 // Refs:
 // https://github.com/facebook/react/blob/main/packages/react-test-renderer/src/ReactFiberConfigTestHost.js
@@ -84,8 +85,16 @@ export type Root = {
   render: (element: ReactElement) => void;
   /** Unmount the root and clean up. Must be called within act(). */
   unmount: () => void;
-  /** The root container element. */
-  container: TestInstance;
+  /** The root container: the native view React renders into. */
+  container: TestContainer;
+  /**
+   * Creates a native container owned by this root. It is detached at first: attach it with
+   * `container.attach(parent)`, and render into it with `createPortal(children, container)`.
+   *
+   * @param type - The container's `type`, as in queries and `toJSON()`.
+   * @param props - The container's `props`. React never changes them.
+   */
+  createContainer: (type: string, props?: Record<string, unknown>) => TestContainer;
 };
 
 /**
@@ -150,19 +159,30 @@ export function createRoot(options?: RootOptions): Root {
       measureEnd("unmount");
     }
 
+    unmountedContainers.add(container);
+    detachRootContainers(container);
     containerFiber = null;
     container = null;
+  };
+
+  const createContainer = (type: string, props?: Record<string, unknown>): TestContainer => {
+    if (container == null) {
+      throw new Error("Cannot create a container after unmount");
+    }
+
+    return TestContainer.fromContainer(createNativeContainer(container, type, props));
   };
 
   return {
     render,
     unmount,
-    get container(): TestInstance {
+    createContainer,
+    get container(): TestContainer {
       if (container == null) {
         throw new Error("Cannot access .container on unmounted test renderer");
       }
 
-      return TestInstance.fromInstance(container);
+      return TestContainer.fromContainer(container);
     },
   };
 }

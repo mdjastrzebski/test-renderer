@@ -2,6 +2,20 @@
 
 All notable changes to `test-renderer` are documented in this file.
 
+## Unreleased
+
+### Features
+
+- `createPortal` renders into host elements, `root.container` and native containers
+- `flushSync` commits updates synchronously, also inside `act()`
+- `root.createContainer(type, props?)` creates native containers (`TestContainer`): native views that hold React content, which test code attaches, moves and detaches
+- `TestContainer` is exported as a class, so `instanceof TestContainer` tells containers from elements
+- `queryAll` accepts a type-guard predicate and narrows its result, for example to `TestContainer[]`
+
+### Notes
+
+- `root.container` is now a `TestContainer`, which is a `TestInstance`: typed code keeps working. Snapshots of the raw object (not `toJSON()`) print `TestContainer` instead of `TestInstance`
+
 ## [1.3.0](https://github.com/mdjastrzebski/test-renderer/compare/v1.2.0...v1.3.0) (2026-09-17)
 
 ### Features

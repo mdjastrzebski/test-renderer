@@ -16,3 +16,15 @@ export function formatComponentList(names: string[]): string {
 
   return `${allButLast.map((name) => `<${name}>`).join(", ")}, or <${last}>`;
 }
+
+export function describeValue(value: unknown): string {
+  if (value === null) {
+    return "null";
+  }
+
+  if (typeof value === "object") {
+    return `an object (${Object.prototype.toString.call(value)})`;
+  }
+
+  return `a ${typeof value}`;
+}

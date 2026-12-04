@@ -1,6 +1,6 @@
 # API Reference
 
-The entry point, [`createRoot`](../README.md#createrootoptions), is documented in the README. This document covers the configuration and query APIs in full.
+The entry point, [`createRoot`](../README.md#createrootoptions), is documented in the README. This document covers the configuration, portal, native container, `flushSync` and query APIs in full.
 
 ## `RootOptions`
 
@@ -39,27 +39,189 @@ const root = createRoot({
 - **Lazy and cached.** The callback runs at most once per host instance, the first time a ref attaches or `refValue` is read, whichever comes first. The result (including a `TestInstance` fallback or `null`) is cached for the life of the host instance, so re-renders, new callback refs, and Suspense hiding and unhiding keep the same value. It is not re-run when props change; read current props from the `TestInstance` the callback was given. A remount (for example a changed `key`) creates a new host instance, so it gets a new value and the callback runs again. StrictMode's double ref attach reuses the same value.
 - **Timing.** A host ref attaches before the owning component's `useLayoutEffect` runs, so layout effects can already use the ref value.
 - **Errors.** If the callback throws, or returns something other than an object, `null`, or `undefined` (for example a string or number), the error propagates (failing the commit when a ref attaches, or the `refValue` read). Nothing is cached, so the next access calls the callback again.
-- **Text nodes and the container.** The callback is never called for them; the container's `refValue` is `null`.
+- **Text nodes and the root container.** The callback is never called for them; the root container's `refValue` is `null`. The same holds for [native containers](#rootcreatecontainertype-props).
 - **Synchronous.** The callback must return synchronously. A returned Promise would become the ref value.
 - **React lookups.** Object results are registered so React's internal lookups from a ref value back to its host instance keep working. These lookups assume each host element gets its own object: if the callback returns one shared object for several elements, the lookup resolves to the most recently created element and is not updated when that element unmounts.
 
+## `createPortal(children, target, key?)`
+
+```ts
+function createPortal(
+  children: ReactNode,
+  target: TestInstance | object,
+  key?: string | null,
+): ReactPortal;
+```
+
+Renders `children` into `target` instead of into the portal's position in the tree, like `createPortal` from `react-dom`. Use it to test components that portal content into host elements, for example a list that renders each row into a cell of a native list.
+
+`target` is one of:
+
+- a host element's `TestInstance`, for example one a ref received or a query found
+- a `TestContainer`: `root.container` or a [native container](#rootcreatecontainertype-props)
+- the value a ref to a host element received from [`createRefValue`](#createrefvalue)
+
+The target must belong to the root that renders the portal.
+
+```tsx
+function List({ rows }: { rows: string[] }) {
+  const [cell, setCell] = useState<TestInstance | null>(null);
+  return (
+    <>
+      <View ref={setCell} />
+      {cell &&
+        createPortal(
+          rows.map((id) => <Row key={id} id={id} />),
+          cell,
+        )}
+    </>
+  );
+}
+```
+
+**Tree.** Host elements a portal renders become children of `target`, and their `parent` is `target`. `root.container.queryAll(...)`, `toJSON()` and walking up through `parent` include them, with no extra options.
+
+**Order.** The target's own React children come first, then portal children. Inside one portal, React's order applies. Several portals into one target appear in the order they mounted. Portal children are not grouped per portal: a child a portal adds after another portal into the same target mounted goes to the end of the target, as in React DOM. Changing the target's own children never moves portal children, and the other way round.
+
+**React semantics** match `react-dom` portals: context comes from the portal's position in the React tree; state, effects and refs work normally; updates change the target's children in place; changing the portal's `key` remounts its content.
+
+**Root config.** Elements inside a portal use the root's `createRefValue`, `textComponentTypes`, `publicTextComponentTypes` and `transformHiddenInstanceProps`. Raw text directly inside a portal follows the same rule as raw text at the root: with `textComponentTypes` set, it must be wrapped in a text component.
+
+**Suspense.** When a Suspense boundary hides the component that rendered a portal, the portal content is hidden too, the same way React DOM hides it: it stays in `target`'s children but is left out of `children` and `toJSON()` (or gets transformed props with `transformHiddenInstanceProps`).
+
+**Lifecycle.** Removing a portal, or the component that renders it, removes its children from `target` and clears their `parent`. `root.unmount()` removes everything the root's portals added. If `target` unmounts while a portal into it stays mounted, nothing throws: the portal children stay attached to `target`, which is no longer in the tree, until the portal unmounts.
+
+**Errors.** `createPortal` throws when `target` is not a `TestInstance` or a ref value of an element, and when it belongs to a root that has been unmounted. A target from another root is rejected when React renders the portal; the error fails the render, like any render error.
+
+## `root.createContainer(type, props?)`
+
+```ts
+type Root = {
+  // ...
+  createContainer(type: string, props?: Record<string, unknown>): TestContainer;
+};
+
+class TestContainer implements TestInstance {
+  attach(parent: TestInstance | object, index?: number): void;
+  detach(): void;
+}
+```
+
+Creates a **native container**: a view that React does not manage, but into which React renders through a portal. On a device, examples are the cells of a native list (`UICollectionView`), a modal's window, or a navigation screen. Test code stands in for the native code: it creates the container, attaches, moves and detaches it, and the component under test portals into it.
+
+```tsx
+function List({ items, cells }: { items: string[]; cells: Map<string, TestContainer> }) {
+  return (
+    <>
+      <ListView />
+      {items.map((item) => createPortal(<Row item={item} />, cells.get(item)!, item))}
+    </>
+  );
+}
+
+const cells = new Map(["a", "b"].map((item) => [item, root.createContainer("Cell")]));
+await act(() => {
+  root.render(<List items={["a", "b"]} cells={cells} />);
+});
+
+// Like a native list, attach one cell per item, in data order.
+const [list] = root.container.queryAll((node) => node.type === "ListView");
+cells.get("b")!.attach(list);
+cells.get("a")!.attach(list);
+// <ListView><Cell><Row b /></Cell><Cell><Row a /></Cell></ListView>
+```
+
+**Model.** A [`TestContainer`](#testcontainer) is a native view that holds React content. The root container (`root.container`) is the one React renders into directly; native containers are more of them. React never creates or moves a container, and the container API never moves an element React manages. React content goes into a native container only through [`createPortal`](#createportalchildren-target-key).
+
+**The container.** `createContainer` returns a `TestContainer`, the same object queries, `children` and `parent` return. Its `type` and `props` are the ones passed to `createContainer` (React never changes them), `children` lists its portal children and attached containers, and `parent` is what it is attached to (`null` while detached). Its `refValue` and `unstable_fiber` are `null`, and the root's [`createRefValue`](#createrefvalue) is never called for it. `toJSON()` renders it like an element.
+
+- `attach(parent, index?)` attaches the container to `parent` at `index` among the parent's attached containers (default: last). If the container is already attached, it moves, also to another parent. `parent` is a host element or container of the same root (a `TestInstance`, `root.container` included), or an element's ref value.
+- `detach()` detaches the container. It does nothing when the container is detached, also after `root.unmount()`.
+
+To give the component under test a native-looking object for a container, keep that object next to the container in the test and map it yourself.
+
+**Order.** A parent's `children` lists its own React children first, then its attached containers in the order `attach` set, then portal children. React updates to the parent's own children never move containers, and `attach` and `detach` never move React or portal children.
+
+**Tree.** An attached container is a normal node: `queryAll`, `children`, `parent` and `toJSON()` include it and its content, with no extra options. A detached container and its content are not reachable from the root.
+
+**Portals.** Portals into a container follow the same rules as portals into an element: context and state follow the portal's position in the React tree, and several portals into one container appear in the order they mounted.
+
+**Suspense.** When Suspense hides an ancestor element, the ancestor and its subtree, containers included, are left out of `children` and `toJSON()` as usual. With `transformHiddenInstanceProps`, the hidden elements get transformed props, but containers keep their props: they are not React instances, so React never hides them.
+
+**Lifecycle.**
+
+- When React removes the element a container is attached to, the container stays attached to it, like portal children of an unmounted target, so it is no longer reachable. Nothing throws.
+- Detaching a container while a portal into it is mounted keeps the portal content mounted (state and effects included) but unreachable, until the portal unmounts. Attaching it again brings the content back.
+- `root.unmount()` detaches every container the root created. React runs effect cleanups after that, so a cleanup that calls `detach()` finds the container already detached, and nothing happens. After unmount, `createContainer` and `attach` throw. The container stays readable.
+
+**Errors.** These throw synchronously:
+
+- `attach` or `detach` on the root container;
+- `attach` when `parent` is not a `TestInstance` or an element's ref value;
+- `attach` when `parent` belongs to another root;
+- `attach` when `parent` is an element React has removed;
+- `attach` when `parent` is the container itself or one of its descendants;
+- `attach` when `index` is not an integer between 0 and the number of the parent's containers (not counting this one);
+- `createContainer` and `attach` after `root.unmount()`.
+
+A portal into a container of another root is rejected when React renders it, as for any other target.
+
+## `flushSync(fn)`
+
+```ts
+function flushSync<R>(fn: () => R): R;
+```
+
+Runs `fn`, then synchronously renders and commits every update `fn` scheduled, on every test-renderer root, and returns `fn`'s result. It is the test-renderer counterpart of `flushSync` from `react-dom`.
+
+- **Inside `act()`.** The updates are committed when `flushSync` returns, not when `act()` ends.
+- **Effects.** Layout effects and ref callbacks from the flushed commit have run when it returns. Passive effects (`useEffect`) of that commit have run too, as with `react-dom`'s `flushSync`.
+- **Portals.** Rows that `fn` renders into a portal target are in `target.children` when it returns.
+- **During a render or commit**, for example from a ref callback or a layout effect, React cannot flush. As in `react-dom`, `flushSync` does not throw: it logs `flushSync was called from inside a lifecycle method` with `console.error`, and the updates are committed after the current commit.
+- **Outside `act()`** it gives the same "not wrapped in act(...)" warnings as any other update.
+
+```tsx
+await act(() => {
+  flushSync(() => setRows(["a", "b"]));
+  // Already committed here.
+  expect(cell.children).toHaveLength(2);
+});
+```
+
 ## `TestInstance`
 
-A wrapper around rendered host elements with a DOM-like API for querying and inspecting the rendered tree.
+A read-only view of a host node in the rendered tree, with a DOM-like API for querying and inspecting it. A node is an element React manages (such as `div` or `View`), unless it's a [`TestContainer`](#testcontainer): a native view that holds React content (`root.container`, or a [native container](#rootcreatecontainertype-props)).
+
+Elements and containers nest both ways: containers attach under elements (and other containers), and elements render into containers (through `root.render` or `createPortal`). Every node, container or not, is a `TestInstance`, so `children`, `parent` and `queryAll` work the same everywhere.
+
+```
+TestContainer  (root.container)
+└─ TestInstance  ListView          React
+   ├─ TestContainer  cell          native, attached by test code
+   │  └─ TestInstance  Row         React, through a portal
+   └─ TestContainer  cell
+      └─ TestInstance  Row
+```
 
 **Properties:**
 
-- `type: string`: The element type (e.g., `"View"`, `"div"`). Returns an empty string for the container element.
-- `props: Record<string, any>`: The element's props object.
-- `children: TestNode[]`: Array of child nodes (elements and text strings). Hidden children are excluded by default, but are included when `transformHiddenInstanceProps` is configured.
-- `refValue: object | null`: What a ref to this element receives: the `TestInstance` itself, or the value created by [`createRefValue`](#createrefvalue). Reading it creates the value if no ref has attached yet. `null` for the container.
-- `parent: TestInstance | null`: The parent element, or `null` if this is the root container.
-- `unstable_fiber: Fiber | null`: Access to the underlying React Fiber node. **Warning:** This is an unstable API that exposes internal React Reconciler structures which may change without warning in future React versions. Use with caution and only when absolutely necessary. The returned fiber may be either the current fiber or its `alternate`, and its `.return` chain may lead to outdated ancestor copies after React bails out of a subtree. Reading ancestors' `memoizedProps` this way can return props from an earlier render, so resolve the current copy at each step if you need up-to-date props.
+- `type: string`: The element type (e.g., `"View"`, `"div"`). An empty string for the root container, and the `type` passed to `createContainer` for a native container.
+- `props: Record<string, any>`: The element's props object. Empty for the root container, and the `props` passed to `createContainer` for a native container.
+- `children: TestNode[]`: Array of child nodes (elements, attached native containers and text strings). Hidden children are excluded by default, but are included when `transformHiddenInstanceProps` is configured.
+- `refValue: object | null`: What a ref to this element receives: the `TestInstance` itself, or the value created by [`createRefValue`](#createrefvalue). Reading it creates the value if no ref has attached yet. `null` for containers.
+- `parent: TestInstance | null`: The parent element or container, or `null` for the root container and for a detached native container.
+- `unstable_fiber: Fiber | null`: Access to the underlying React Fiber node, `null` for containers. **Warning:** This is an unstable API that exposes internal React Reconciler structures which may change without warning in future React versions. Use with caution and only when absolutely necessary. The returned fiber may be either the current fiber or its `alternate`, and its `.return` chain may lead to outdated ancestor copies after React bails out of a subtree. Reading ancestors' `memoizedProps` this way can return props from an earlier render, so resolve the current copy at each step if you need up-to-date props.
 
 **Methods:**
 
-- `toJSON(): JsonElement | null`: Converts this element to a JSON representation suitable for snapshots. Returns `null` for hidden elements only when `transformHiddenInstanceProps` is not configured.
-- `queryAll(predicate: (instance: TestInstance) => boolean, options?: QueryOptions): TestInstance[]`: Finds all descendant elements matching the predicate. See [Query Options](#queryoptions) below.
+- `toJSON(): JsonElement | null`: Converts this element to a JSON representation suitable for snapshots. Returns `null` for hidden elements only when `transformHiddenInstanceProps` is not configured. The root container renders as a fragment; a native container renders like an element.
+- `queryAll(predicate: (instance: TestInstance) => boolean, options?: QueryOptions): TestInstance[]`: Finds all descendant elements and containers matching the predicate. See [Query Options](#queryoptions) below. A type-guard predicate narrows the result:
+
+  ```ts
+  const cells = root.container.queryAll(
+    (node): node is TestContainer => node instanceof TestContainer,
+  ); // TestContainer[]
+  ```
 
 **Example:**
 
@@ -74,6 +236,21 @@ expect(root.type).toBe("div");
 expect(root.props.className).toBe("container");
 expect(root.children).toContain("Hello");
 ```
+
+### `TestContainer`
+
+A `TestInstance` that is a native view holding React content. React renders into it but never creates or moves it. `root.container` is the root container; [`root.createContainer`](#rootcreatecontainertype-props) creates native containers, which test code places with `attach(parent, index?)` and `detach()`. Both methods always throw for the root container: it has no parent and is never moved.
+
+`TestContainer` is exported as a class: use `node instanceof TestContainer` to tell containers from elements. `TestInstance` is a type only.
+
+|                     | Element        | Root container (`root.container`) | Native container               |
+| ------------------- | -------------- | --------------------------------- | ------------------------------ |
+| Class               | `TestInstance` | `TestContainer`                   | `TestContainer`                |
+| Managed by          | React          | the root                          | test code                      |
+| `type` / `props`    | the element's  | `''` / `{}`                       | as passed to `createContainer` |
+| `refValue`          | the ref value  | `null`                            | `null`                         |
+| `unstable_fiber`    | the fiber      | `null`                            | `null`                         |
+| `attach` / `detach` | —              | throw                             | yes                            |
 
 ## `QueryOptions`
 

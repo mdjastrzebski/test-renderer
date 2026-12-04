@@ -40,7 +40,7 @@ test("renders a component", async () => {
 
 ## Documentation
 
-- [API Reference](./docs/api.md): full `RootOptions`, `TestInstance`, and `QueryOptions`
+- [API Reference](./docs/api.md): full `RootOptions`, `createPortal`, `root.createContainer`, `flushSync`, `TestInstance` / `TestContainer`, and `QueryOptions`
 - [Testing Async Code with `act`](./docs/async-act.md): resolving promises, fake timers, and avoiding leaked `act` scopes
 - [Migrating from React Test Renderer](./docs/migrating-from-react-test-renderer.md)
 - [Performance Metrics](./docs/performance-metrics.md)
@@ -51,9 +51,10 @@ test("renders a component", async () => {
 Instead of producing a DOM tree or a native view hierarchy, the renderer builds an in-memory **Test Output Tree**:
 
 - Composed of **`TestNode`s**, where each node is either:
-  - A **`TestInstance`**: represents a host element such as `div` or `View`
+  - A **`TestInstance`**: represents a host element such as `div` or `View`, or a container
   - A plain **`string`**: represents a text node
-- The root is accessible via `root.container`, a `TestInstance` whose `type` is an empty string
+- A container is a **`TestContainer`**, a `TestInstance` for a native view that holds React content: the root, or a [native container](./docs/api.md#rootcreatecontainertype-props)
+- The root is accessible via `root.container`, a `TestContainer` whose `type` is an empty string
 - `TestInstance` nodes are traversable and queryable; see the [`TestInstance`](./docs/api.md#testinstance) API
 
 ## JSON Output Tree
@@ -80,7 +81,8 @@ Creates a new test renderer root instance.
 
 - `render(element: ReactElement)`: Renders a React element into the root. Fragments are supported. Non-element root values such as strings or `null` are not supported. Must be called within `act()`.
 - `unmount()`: Unmounts the root and cleans up. Must be called within `act()`.
-- `container`: A `TestInstance` wrapper that contains the rendered element(s). Use this to query and inspect the rendered tree.
+- `container`: The root `TestContainer` that contains the rendered element(s). Use this to query and inspect the rendered tree.
+- `createContainer(type, props?)`: Creates a native container that test code attaches under a host element and React renders into through `createPortal`. See [`root.createContainer`](#rootcreatecontainertype-props) below.
 
 **Example:**
 
@@ -102,6 +104,18 @@ Optional configuration passed to `createRoot`. Common options:
 - `onCaughtError` / `onUncaughtError` / `onRecoverableError`: Error-handling callbacks.
 
 The full options table, along with the `TestInstance` and `QueryOptions` APIs, is in the [API Reference](./docs/api.md).
+
+### `createPortal(children, target, key?)`
+
+Renders `children` into `target`, a host element, a native container or `root.container` of the same root (or the value its ref received from `createRefValue`). Portal content is part of the root's tree, so `queryAll`, `toJSON()` and `parent` reach it. See the [API Reference](./docs/api.md#createportalchildren-target-key).
+
+### `root.createContainer(type, props?)`
+
+Creates a native container: a view React does not manage, such as a cell of a native list, into which React renders through `createPortal`. The returned `TestContainer` attaches, moves and detaches it under a host element of the same root; once attached, it and its content show up in `queryAll`, `children` and `toJSON()`. See the [API Reference](./docs/api.md#rootcreatecontainertype-props).
+
+### `flushSync(fn)`
+
+Runs `fn` and commits the updates it schedules before returning, also inside `act()`. See the [API Reference](./docs/api.md#flushsyncfn).
 
 ## License
 

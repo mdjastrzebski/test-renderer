@@ -1,4 +1,4 @@
-import type { TestInstance } from "./test-instance";
+import type { TestInstance } from "./test-instance-type";
 
 /**
  * Options for querying elements in the rendered tree.
@@ -12,12 +12,12 @@ export interface QueryOptions {
 }
 
 /**
- * Find all descendant elements matching the predicate.
+ * Find all descendant nodes matching the predicate.
  *
- * @param instance - Root TestInstance to search from.
- * @param predicate - Function that returns true for matching elements.
+ * @param instance - Element or container to search from.
+ * @param predicate - Function that returns true for matching nodes.
  * @param options - Optional query configuration.
- * @returns Array of matching elements in tree order.
+ * @returns Array of matching nodes in tree order.
  */
 export function queryAll(
   instance: TestInstance,

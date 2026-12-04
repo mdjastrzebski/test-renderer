@@ -2,7 +2,7 @@ import type ReactReconciler from "react-reconciler";
 import type { Fiber } from "react-reconciler";
 
 import type { Tag } from "../constants";
-import type { TestInstance } from "../test-instance";
+import type { TestInstance } from "../test-instance-type";
 import type { JsonElement } from "../to-json";
 
 export type Type = string;
@@ -22,11 +22,14 @@ export type ReconcilerConfig = {
  * A native view that holds React-managed views.
  *
  * The root container is the one React renders into: its `rootContainer` is itself, its `type` is
- * `''` and it has no parent. Use `isRootContainer` to tell it apart.
+ * `''` and it has no parent. Other (native) containers are created by `root.createContainer` and
+ * attached under a host node of the same root by test code. React never creates or moves them, and
+ * its content reaches them only through portals.
  */
 export type Container = {
   tag: typeof Tag.Container;
   type: string;
+  props: Props;
   parent: Container | Instance | null;
   children: Array<HostNode>;
   rootContainer: Container;
@@ -34,8 +37,26 @@ export type Container = {
   config: ReconcilerConfig;
 };
 
-/** A node in a parent's `children`. */
+/** A node in a parent's `children`: a React element, a text node, or an attached container. */
 export type HostNode = Instance | TextInstance | Container;
+
+/**
+ * What `createPortal` hands React as the portal's `containerInfo`. React also passes it as
+ * `rootContainer` to every host element created inside the portal, so it carries the config of
+ * the root the target belongs to. Container methods called with it change `target.children`.
+ *
+ * There is one per target, so re-rendering a portal keeps the same `containerInfo` and React does
+ * not remount its content.
+ */
+export type PortalContainer = {
+  tag: typeof Tag.PortalContainer;
+  target: Container | Instance;
+  rootContainer: Container;
+  config: ReconcilerConfig;
+};
+
+/** Any `containerInfo` React passes to the host config: a root or a portal target. */
+export type HostContainer = Container | PortalContainer;
 
 export type Instance = {
   tag: typeof Tag.Instance;
@@ -123,7 +144,7 @@ export type RunningViewTransition = {
 export type TestHostConfig = ReactReconciler.HostConfig<
   Type,
   Props,
-  Container,
+  HostContainer,
   Instance,
   TextInstance,
   ActivityInstance,

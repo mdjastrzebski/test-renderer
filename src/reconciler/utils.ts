@@ -1,5 +1,12 @@
 import { CONTAINER_TYPE, Tag } from "../constants";
-import type { Container, Instance, ReconcilerConfig, TextInstance } from "./types";
+import type {
+  Container,
+  HostContainer,
+  HostNode,
+  Instance,
+  ReconcilerConfig,
+  TextInstance,
+} from "./types";
 
 /**
  * Maps public nodes handed to user code (`TestInstance`, scope instances) back to the host
@@ -8,12 +15,30 @@ import type { Container, Instance, ReconcilerConfig, TextInstance } from "./type
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
 
 /**
+ * Host nodes that a portal placed into their parent. A parent's children always list its own
+ * React children first, then its attached containers, then portal children, so each side can
+ * change without disturbing the others.
+ */
+const portalChildren = new WeakSet<HostNode>();
+
+/**
+ * Roots that have been unmounted. Portals into their elements are rejected.
+ */
+export const unmountedContainers = new WeakSet<Container>();
+
+/**
+ * Host instances React has deleted. Native containers can't be attached to them.
+ */
+export const deletedInstances = new WeakSet<Instance>();
+
+/**
  * Creates the root container: the container React renders into. It is its own `rootContainer`.
  */
 export function createRootContainer(config: ReconcilerConfig): Container {
   const container: Container = {
     tag: Tag.Container,
     type: CONTAINER_TYPE,
+    props: {},
     parent: null,
     children: [],
     rootContainer: null as unknown as Container,
@@ -29,10 +54,58 @@ export function isRootContainer(container: Container): boolean {
   return container.rootContainer === container;
 }
 
+/** React's own children of a parent: not attached containers and not portal children. */
+function isOwnChild(node: HostNode): boolean {
+  return node.tag !== Tag.Container && !portalChildren.has(node);
+}
+
 /**
- * Adds the child to the parent's list of children, moving it if it is already there.
+ * Resolves a `containerInfo` React passed in to the node whose children it changes.
+ */
+export function getContainerTarget(container: HostContainer): Container | Instance {
+  return container.tag === Tag.PortalContainer ? container.target : container;
+}
+
+/**
+ * Resolves a `containerInfo` React passed in to the root whose config applies.
+ */
+export function getRootContainer(container: HostContainer): Container {
+  return container.rootContainer;
+}
+
+/**
+ * Adds the child after the parent's own children (before any attached containers and portal
+ * children), moving it if it is already there.
  */
 export function appendChildToParent(
+  parentInstance: Container | Instance,
+  child: Instance | TextInstance,
+): void {
+  const children = parentInstance.children;
+  const index = children.indexOf(child);
+  if (index !== -1) {
+    children.splice(index, 1);
+  }
+
+  child.parent = parentInstance;
+  portalChildren.delete(child);
+
+  let insertIndex = children.length;
+  while (insertIndex > 0 && !isOwnChild(children[insertIndex - 1])) {
+    insertIndex--;
+  }
+
+  if (insertIndex === children.length) {
+    children.push(child);
+  } else {
+    children.splice(insertIndex, 0, child);
+  }
+}
+
+/**
+ * Adds a portal child at the end of the target's children, moving it if it is already there.
+ */
+export function appendPortalChildToParent(
   parentInstance: Container | Instance,
   child: Instance | TextInstance,
 ): void {
@@ -42,6 +115,7 @@ export function appendChildToParent(
   }
 
   child.parent = parentInstance;
+  portalChildren.add(child);
   parentInstance.children.push(child);
 }
 
@@ -49,12 +123,14 @@ export function appendChildToParent(
  * Places the child before `beforeChild` in the parent's list of children.
  *
  * React uses this both for insertions and for reordering nodes, so the child is removed from its
- * current position first.
+ * current position first. `beforeChild` is always on the same side (own or portal) as `child`, so
+ * attached containers between the two sides stay where they are.
  */
 export function insertBeforeChild(
   parentInstance: Container | Instance,
   child: Instance | TextInstance,
   beforeChild: Instance | TextInstance,
+  isPortalChild = false,
 ): void {
   const index = parentInstance.children.indexOf(child);
   if (index !== -1) {
@@ -62,6 +138,12 @@ export function insertBeforeChild(
   }
 
   child.parent = parentInstance;
+  if (isPortalChild) {
+    portalChildren.add(child);
+  } else {
+    portalChildren.delete(child);
+  }
+
   const beforeIndex = parentInstance.children.indexOf(beforeChild);
   parentInstance.children.splice(beforeIndex, 0, child);
 }
@@ -77,8 +159,76 @@ export function removeChildFromParent(
   child: Instance | TextInstance,
 ): void {
   const index = parentInstance.children.indexOf(child);
-  parentInstance.children.splice(index, 1);
+  if (index !== -1) {
+    parentInstance.children.splice(index, 1);
+  }
+
+  portalChildren.delete(child);
   child.parent = null;
+}
+
+/**
+ * Removes the container's own children, keeping attached containers and children that portals
+ * placed into it.
+ */
+export function clearOwnChildren(container: Container): void {
+  const kept: HostNode[] = [];
+  for (const child of container.children) {
+    if (isOwnChild(child)) {
+      child.parent = null;
+    } else {
+      kept.push(child);
+    }
+  }
+
+  container.children.splice(0, container.children.length, ...kept);
+}
+
+/** The containers attached to `parent`, in order. */
+export function getAttachedContainers(parent: Container | Instance): Container[] {
+  return parent.children.filter((child): child is Container => child.tag === Tag.Container);
+}
+
+/**
+ * Attaches the native container to `parent` at `index` among the parent's attached containers
+ * (default: last), moving it when it is already attached. Attached containers sit between the
+ * parent's own children and its portal children. The caller validates `parent` and `index`.
+ */
+export function attachContainerToParent(
+  container: Container,
+  parent: Container | Instance,
+  index?: number,
+): void {
+  detachContainerFromParent(container);
+
+  const children = parent.children;
+  let start = 0;
+  while (start < children.length && isOwnChild(children[start])) {
+    start++;
+  }
+
+  let end = start;
+  while (end < children.length && children[end].tag === Tag.Container) {
+    end++;
+  }
+
+  children.splice(index === undefined ? end : start + index, 0, container);
+  container.parent = parent;
+}
+
+/** Detaches the native container from its parent. Does nothing when it is detached. */
+export function detachContainerFromParent(container: Container): void {
+  const parent = container.parent;
+  if (parent === null) {
+    return;
+  }
+
+  const index = parent.children.indexOf(container);
+  if (index !== -1) {
+    parent.children.splice(index, 1);
+  }
+
+  container.parent = null;
 }
 
 export function formatInstanceType(instance: Instance | TextInstance): string {

@@ -15,11 +15,16 @@ export type JsonElement = {
   $$typeof: symbol;
 };
 
-/** The root container renders as `<>{...}</>`: its `type` is `''`. Containers have no props. */
+/**
+ * The root container renders as `<>{...}</>` (empty `type` and `props`). A native container renders
+ * like an element. Containers are never hidden: they're not React instances.
+ */
 export function containerToJson(container: Container): JsonElement {
+  const { children: _children, ...restProps } = container.props;
+
   return {
     type: container.type,
-    props: {},
+    props: restProps,
     children: childrenToJson(container.children),
     $$typeof: Symbol.for("react.test.json"),
   };

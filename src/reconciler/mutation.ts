@@ -1,10 +1,22 @@
 import type { Fiber } from "react-reconciler";
 
+import { Tag } from "../constants";
 import { mark } from "../performance";
-import type { Container, Instance, Props, TestHostConfig, TextInstance, Type } from "./types";
+import type {
+  Container,
+  HostContainer,
+  Instance,
+  Props,
+  TestHostConfig,
+  TextInstance,
+  Type,
+} from "./types";
 import {
   appendChildToParent,
+  appendPortalChildToParent,
+  clearOwnChildren,
   formatInstanceType,
+  getContainerTarget,
   insertBeforeChild,
   removeChildFromParent,
 } from "./utils";
@@ -80,15 +92,22 @@ export const mutationHostConfig = {
    * Same as `appendChild`, but for when a node is attached to the root container. This is useful if attaching
    * to the root has a slightly different implementation, or if the root container nodes are of a different
    * type than the rest of the tree.
+   *
+   * For a portal, `container` is its `PortalContainer` and the child goes after the target's own
+   * children.
    */
-  appendChildToContainer(container: Container, child: Instance | TextInstance): void {
+  appendChildToContainer(container: HostContainer, child: Instance | TextInstance): void {
     if (globalThis.TEST_RENDERER_ENABLE_PROFILING) {
       mark("reconciler/appendChildToContainer", {
         childType: formatInstanceType(child),
       });
     }
 
-    appendChildToParent(container, child);
+    if (container.tag === Tag.PortalContainer) {
+      appendPortalChildToParent(container.target, child);
+    } else {
+      appendChildToParent(container, child);
+    }
   },
 
   /**
@@ -123,7 +142,7 @@ export const mutationHostConfig = {
    * than the rest of the tree.
    */
   insertInContainerBefore(
-    container: Container,
+    container: HostContainer,
     child: Instance | TextInstance,
     beforeChild: Instance | TextInstance,
   ): void {
@@ -133,7 +152,12 @@ export const mutationHostConfig = {
         beforeChildType: formatInstanceType(beforeChild),
       });
     }
-    insertBeforeChild(container, child, beforeChild);
+    insertBeforeChild(
+      getContainerTarget(container),
+      child,
+      beforeChild,
+      container.tag === Tag.PortalContainer,
+    );
   },
 
   /**
@@ -161,13 +185,13 @@ export const mutationHostConfig = {
    * to the root has a slightly different implementation, or if the root container nodes are of a different type
    * than the rest of the tree.
    */
-  removeChildFromContainer(container: Container, child: Instance | TextInstance): void {
+  removeChildFromContainer(container: HostContainer, child: Instance | TextInstance): void {
     if (globalThis.TEST_RENDERER_ENABLE_PROFILING) {
       mark("reconciler/removeChildFromContainer", {
         childType: formatInstanceType(child),
       });
     }
-    removeChildFromParent(container, child);
+    removeChildFromParent(getContainerTarget(container), child);
   },
 
   /**
@@ -321,14 +345,13 @@ export const mutationHostConfig = {
    * #### `clearContainer(container)`
    *
    * This method should mutate the `container` root node and remove all children from it.
+   *
+   * React only calls it for a root. Children that portals placed into the root are kept: their
+   * portals remove them.
    */
   clearContainer(container: Container): void {
     mark("reconciler/clearContainer");
 
-    container.children.forEach((child) => {
-      child.parent = null;
-    });
-
-    container.children.splice(0);
+    clearOwnChildren(container);
   },
 } satisfies Partial<TestHostConfig>;

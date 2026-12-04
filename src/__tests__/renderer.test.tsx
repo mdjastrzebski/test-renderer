@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "@jest/globals";
 import { createElement, createRef } from "react";
 
 import { createRoot } from "../renderer";
-import type { TestInstance } from "../test-instance";
+import type { TestInstance } from "../test-instance-type";
 import { getRootInstance, renderWithAct } from "../test-utils/render";
 
 beforeEach(() => {
