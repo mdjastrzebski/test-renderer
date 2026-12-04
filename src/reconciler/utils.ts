@@ -238,37 +238,6 @@ export function detachContainerFromParent(container: Container): void {
   container.parent = null;
 }
 
-/**
- * The children a tree walk sees: attached native containers are transparent, so each one is
- * replaced by its own children, in its place.
- */
-export function getTreeChildren(children: HostNode[]): Array<Instance | TextInstance> {
-  const result: Array<Instance | TextInstance> = [];
-  for (const child of children) {
-    if (child.tag === Tag.Container) {
-      result.push(...getTreeChildren(child.children));
-    } else {
-      result.push(child);
-    }
-  }
-
-  return result;
-}
-
-/**
- * The parent a tree walk sees: native containers are skipped, so it is the nearest element above
- * the node, or the root container. `null` when the node is at the top of a detached native
- * container: that content is not on screen.
- */
-export function getTreeParent(node: HostNode): Container | Instance | null {
-  let parent = node.parent;
-  while (parent !== null && parent.tag === Tag.Container && !isRootContainer(parent)) {
-    parent = parent.parent;
-  }
-
-  return parent;
-}
-
 export function formatInstanceType(instance: Instance | TextInstance): string {
   return instance.tag === Tag.Text ? `text: "${instance.text}"` : instance.type;
 }

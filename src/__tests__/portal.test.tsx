@@ -465,7 +465,7 @@ test("unmounting the target while the portal stays mounted does not throw", asyn
 
 test("createPortal rejects invalid targets", async () => {
   expect(() => createPortal(<li />, {})).toThrow(
-    "createPortal(...): target must be a TestInstance (an element or root.container), a TestContainer, or a ref value of an element, but received an object ([object Object]).",
+    "createPortal(...): target must be a TestInstance (an element, a container or root.container) or a ref value of an element, but received an object ([object Object]).",
   );
   expect(() => createPortal(<li />, null as unknown as TestInstance)).toThrow("but received null.");
   expect(() => createPortal(<li />, "section" as unknown as TestInstance)).toThrow(

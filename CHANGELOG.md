@@ -8,7 +8,7 @@ All notable changes to `test-renderer` are documented in this file.
 
 - `createPortal` renders into host elements, `root.container` and native containers
 - `flushSync` commits updates synchronously, also inside `act()`
-- `createContainer(type, props?)` creates native containers, with no root needed (a container joins one when it's first attached or rendered into): native views that hold React content, which test code attaches, moves and detaches through the returned `TestContainer` handle. Attached containers are transparent: their content shows up in the tree where they are attached. The tree stays a tree of `TestInstance`s, and existing types and APIs don't change
+- `createContainer(type, props?)` creates native containers: native views that hold React content, which test code attaches, moves and detaches with `attachContainer(container, parent, index?)` and `detachContainer(container)`. A container needs no root: it joins one when it's first attached or rendered into. Like `root.container`, a native container is a `TestInstance` with no fiber, and once attached it shows up in the tree like an element. Existing types and APIs don't change
 
 ## [1.3.0](https://github.com/mdjastrzebski/test-renderer/compare/v1.2.0...v1.3.0) (2026-09-17)
 

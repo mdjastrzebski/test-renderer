@@ -91,13 +91,13 @@ export function attachNativeContainer(
   index: number | undefined,
 ): void {
   if (container.rootContainer !== null && unmountedContainers.has(container.rootContainer)) {
-    throw new Error("attach(...): the container's root has been unmounted.");
+    throw new Error("attachContainer(...): the container's root has been unmounted.");
   }
 
   const parentNode = resolveParent();
   assertValidParent(container, parentNode);
   assertValidIndex(container, parentNode, index);
-  bindContainerToRoot(container, getRootContainer(parentNode), "attach(...)");
+  bindContainerToRoot(container, getRootContainer(parentNode), "attachContainer(...)");
   attachContainerToParent(container, parentNode, index);
 }
 
@@ -120,21 +120,21 @@ export function detachRootContainers(rootContainer: Container): void {
 
 function assertValidParent(container: Container, parentNode: Container | Instance): void {
   if (container.rootContainer !== null && parentNode.rootContainer !== container.rootContainer) {
-    throw new Error("attach(...): parent belongs to a different root.");
+    throw new Error("attachContainer(...): parent belongs to a different root.");
   }
 
   if (parentNode.rootContainer !== null && unmountedContainers.has(parentNode.rootContainer)) {
-    throw new Error("attach(...): the parent's root has been unmounted.");
+    throw new Error("attachContainer(...): the parent's root has been unmounted.");
   }
 
   if (parentNode.tag === Tag.Instance && deletedInstances.has(parentNode)) {
-    throw new Error("attach(...): parent is an element React has removed.");
+    throw new Error("attachContainer(...): parent is an element React has removed.");
   }
 
   for (let node: Container | Instance | null = parentNode; node !== null; node = node.parent) {
     if (node === container) {
       throw new Error(
-        "attach(...): a container cannot be attached to itself or to one of its descendants.",
+        "attachContainer(...): a container cannot be attached to itself or to one of its descendants.",
       );
     }
   }
@@ -152,7 +152,7 @@ function assertValidIndex(
   const count = getAttachedContainers(parentNode).filter((other) => other !== container).length;
   if (!Number.isInteger(index) || index < 0 || index > count) {
     throw new RangeError(
-      `attach(...): index must be an integer between 0 and ${String(count)}, but received ${String(index)}.`,
+      `attachContainer(...): index must be an integer between 0 and ${String(count)}, but received ${String(index)}.`,
     );
   }
 }
