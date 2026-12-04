@@ -50,10 +50,10 @@ test("renders a component", async () => {
 
 Instead of producing a DOM tree or a native view hierarchy, the renderer builds an in-memory **Test Output Tree**:
 
-- Composed of **`TestNode`s**, where each node is either:
-  - A **`TestInstance`**: represents a host element such as `div` or `View`, or a container
+- Composed of **`TestChild`ren**, where each node is either:
+  - A **`TestInstance`**: a **`TestElement`** for a host element such as `div` or `View` (`kind: "element"`), or a **`TestContainer`** (`kind: "container"`)
   - A plain **`string`**: represents a text node
-- A container is a **`TestContainer`**, a `TestInstance` for a native view that holds React content: the root, or a [native container](./docs/api.md#rootcreatecontainertype-props)
+- A **`TestContainer`** is a native view that holds React content: the root, or a [native container](./docs/api.md#rootcreatecontainertype-props). Attached native containers are transparent: their content shows up where they are attached
 - The root is accessible via `root.container`, a `TestContainer` whose `type` is an empty string
 - `TestInstance` nodes are traversable and queryable; see the [`TestInstance`](./docs/api.md#testinstance) API
 

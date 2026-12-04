@@ -17,8 +17,8 @@ import { coreHostConfig } from "../reconciler/core";
 import { mutationHostConfig } from "../reconciler/mutation";
 import { createRootContainer } from "../reconciler/utils";
 import { createRoot } from "../renderer";
-import { TestInstance as TestElement } from "../test-instance";
-import type { TestInstance } from "../test-instance-type";
+import type { TestElement } from "../test-element";
+import type { TestInstance } from "../test-instance";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 import type { JsonNode } from "../to-json";
 
@@ -28,7 +28,7 @@ beforeEach(() => {
 
 function captureRef(set: (value: TestInstance | null) => void) {
   return (node: unknown) => {
-    set(node instanceof TestElement ? node : null);
+    set(node as TestElement | null);
   };
 }
 
@@ -80,7 +80,7 @@ function jsonToMarkup(node: JsonNode): string {
 
 function findByType(root: ReturnType<typeof createRoot>, type: string): TestInstance[] {
   return root.container.queryAll(
-    (node): node is TestInstance => node instanceof TestElement && node.type === type,
+    (node): node is TestElement => node.kind === "element" && node.type === type,
   );
 }
 
@@ -439,9 +439,9 @@ test("unmounting the target while the portal stays mounted does not throw", asyn
         {showTarget && (
           <section
             ref={(node: unknown) => {
-              if (node instanceof TestElement) {
-                target = node;
-                setCaptured(node);
+              if (node != null) {
+                target = node as TestElement;
+                setCaptured(node as TestElement);
               }
             }}
           />

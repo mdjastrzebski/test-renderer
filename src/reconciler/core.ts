@@ -2,7 +2,7 @@ import type { Fiber } from "react-reconciler";
 
 import { Tag } from "../constants";
 import { mark, measureEnd, measureStart } from "../performance";
-import { TestInstance } from "../test-instance";
+import { TestElement } from "../test-element";
 import { formatComponentList } from "../utils";
 import type {
   Container,
@@ -288,10 +288,10 @@ export const coreHostConfig = {
 
     switch (instance.tag) {
       case Tag.Instance: {
-        const testInstance = TestInstance.fromInstance(instance);
-        nodeToInstanceMap.set(testInstance, instance);
+        const testElement = TestElement.fromInstance(instance);
+        nodeToInstanceMap.set(testElement, instance);
 
-        return TestInstance.getRefValue(instance);
+        return TestElement.getRefValue(instance);
       }
 
       default:

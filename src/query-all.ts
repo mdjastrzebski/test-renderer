@@ -1,4 +1,4 @@
-import type { TestInstance } from "./test-instance-type";
+import type { TestInstance } from "./test-instance";
 
 /**
  * Options for querying elements in the rendered tree.

@@ -2,14 +2,14 @@ import type ReactReconciler from "react-reconciler";
 import type { Fiber } from "react-reconciler";
 
 import type { Tag } from "../constants";
-import type { TestInstance } from "../test-instance-type";
+import type { TestElement } from "../test-element";
 import type { JsonElement } from "../to-json";
 
 export type Type = string;
 export type Props = Record<string, unknown>;
 export type TransformHiddenInstanceProps = (input: { props: Props; type: Type }) => Props;
 
-export type CreateRefValue = (instance: TestInstance) => object | null | undefined;
+export type CreateRefValue = (instance: TestElement) => object | null | undefined;
 
 export type ReconcilerConfig = {
   textComponentTypes?: string[];

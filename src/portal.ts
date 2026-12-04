@@ -4,8 +4,8 @@ import { Tag } from "./constants";
 import type { Container, Instance, PortalContainer } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { unmountedContainers } from "./reconciler/utils";
+import type { TestInstance } from "./test-instance";
 import { resolveHostNode } from "./test-instance";
-import type { TestInstance } from "./test-instance-type";
 import { describeValue } from "./utils";
 
 const portalContainers = new WeakMap<Container | Instance, PortalContainer>();

@@ -43,7 +43,7 @@ test("host elements exposes fiber instance", async () => {
   await renderWithAct(renderer, <div>Hello!</div>);
 
   const root = getRootInstance(renderer);
-  const fiber = root.unstable_fiber!;
+  const fiber = root.unstable_fiber;
   expect(fiber.tag).toBe(ReactWorkTag.HostComponent);
   expect(fiber.return!.tag).toBe(ReactWorkTag.HostRoot);
 });
@@ -65,7 +65,7 @@ test("can access composite parent props", async () => {
   const root = getRootInstance(renderer);
   expect(root.props).toEqual({ className: "test-class", children: "Hello!" });
 
-  const fiber = root.unstable_fiber!;
+  const fiber = root.unstable_fiber;
   expect(fiber.return!.tag).toBe(ReactWorkTag.FunctionComponent);
   expect(fiber.return!.memoizedProps).toEqual({ className: "test-class", onChange: handleChange });
 });

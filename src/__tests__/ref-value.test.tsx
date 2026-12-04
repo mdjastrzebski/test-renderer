@@ -17,7 +17,7 @@ import type { Fiber } from "react-reconciler";
 import { coreHostConfig } from "../reconciler/core";
 import { createRootContainer } from "../reconciler/utils";
 import { createRoot } from "../renderer";
-import type { TestInstance } from "../test-instance-type";
+import type { TestInstance } from "../test-instance";
 import { testGateReact19_3 } from "../test-utils/react-version";
 import { act, getRootInstance, renderWithAct } from "../test-utils/render";
 

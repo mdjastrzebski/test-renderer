@@ -13,8 +13,10 @@ import { createPortal } from "../portal";
 import type { Container } from "../reconciler";
 import { mutationHostConfig } from "../reconciler/mutation";
 import { createRoot } from "../renderer";
-import { resolveHostNode, TestContainer, TestInstance as TestElement } from "../test-instance";
-import type { TestInstance } from "../test-instance-type";
+import type { TestContainer } from "../test-container";
+import type { TestElement } from "../test-element";
+import type { TestInstance } from "../test-instance";
+import { resolveHostNode } from "../test-instance";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 import type { JsonNode } from "../to-json";
 
@@ -66,7 +68,7 @@ function findOne(root: Root, type: string): TestInstance {
 /** The first element of `type`, narrowed to `TestInstance` through `queryAll`'s type guard. */
 function findElement(root: Root, type: string): TestInstance {
   const [found] = root.container.queryAll(
-    (node): node is TestInstance => node instanceof TestElement && node.type === type,
+    (node): node is TestElement => node.kind === "element" && node.type === type,
   );
   return found;
 }
@@ -160,8 +162,7 @@ test("a portal into an attached container is part of the root's tree; the contai
   expect(cell.children).toEqual([row]);
   expect(cell.type).toBe("cell");
   expect(cell.props).toEqual({ id: "c1", children: "ignored" });
-  expect(cell).toBeInstanceOf(TestContainer);
-  expect(cell).not.toBeInstanceOf(TestElement);
+  expect(cell.kind).toBe("container");
   expect(cell.unstable_fiber).toBeNull();
   expect(cell.refValue).toBeNull();
   expect(markup(root.container)).toBe('<><list><li id="row">Row</li></list></>');
@@ -509,7 +510,7 @@ test("the root container is a TestContainer that cannot be attached or detached"
   const cell = root.createContainer("cell");
   cell.attach(root.container);
 
-  expect(root.container).toBeInstanceOf(TestContainer);
+  expect(root.container.kind).toBe("container");
   expect(() => {
     root.container.attach(findElement(root, "list"));
   }).toThrow("attach(...): the root container cannot be attached.");
@@ -518,21 +519,22 @@ test("the root container is a TestContainer that cannot be attached or detached"
   }).toThrow("detach(): the root container cannot be detached.");
 
   // Attached containers are transparent: queries only find the root container itself.
-  const isContainer = (node: TestInstance): node is TestContainer => node instanceof TestContainer;
+  const isContainer = (node: TestInstance): node is TestContainer => node.kind === "container";
   expect(root.container.queryAll(isContainer)).toEqual([]);
   expect(root.container.queryAll(isContainer, { includeSelf: true })).toEqual([root.container]);
   expect(root.container.children).toEqual([findElement(root, "list")]);
 });
 
-test("elements keep the TestInstance class name; containers satisfy the TestInstance type", async () => {
+test("kind tells elements from containers and narrows TestInstance", async () => {
   const root = createRoot();
   await renderWithAct(root, <list />);
   const cell = root.createContainer("cell");
   cell.attach(findOne(root, "list"));
 
-  expect(findOne(root, "list").constructor.name).toBe("TestInstance");
+  expect(findOne(root, "list").kind).toBe("element");
+  expect(findOne(root, "list").constructor.name).toBe("TestElement");
   expect(root.container.constructor.name).toBe("TestContainer");
-  expect(cell).not.toBeInstanceOf(TestElement);
+  expect(cell.kind).toBe("container");
 
   // Type-level: a TestContainer is usable wherever a TestInstance is expected.
   const asInstance: TestInstance = root.container;

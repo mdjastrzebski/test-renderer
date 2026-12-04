@@ -6,7 +6,7 @@ import { measureEnd, measureStart } from "./performance";
 import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { createRootContainer, unmountedContainers } from "./reconciler/utils";
-import { TestContainer } from "./test-instance";
+import { TestContainer } from "./test-container";
 
 // Refs:
 // https://github.com/facebook/react/blob/main/packages/react-test-renderer/src/ReactFiberConfigTestHost.js

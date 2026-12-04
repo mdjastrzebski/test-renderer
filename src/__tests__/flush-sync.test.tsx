@@ -4,8 +4,8 @@ import { createContext, useContext, useLayoutEffect, useState } from "react";
 import { flushSync } from "../flush-sync";
 import { createPortal } from "../portal";
 import { createRoot } from "../renderer";
-import { TestInstance as TestElement } from "../test-instance";
-import type { TestInstance } from "../test-instance-type";
+import type { TestElement } from "../test-element";
+import type { TestInstance } from "../test-instance";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 
 beforeEach(() => {
@@ -186,7 +186,7 @@ test("end to end: a native-list stand-in binds rows with flushSync into portal t
       <>
         <ul
           ref={(node: unknown) => {
-            setCell(node instanceof TestElement ? node : null);
+            setCell(node as TestElement | null);
           }}
         />
         {cell != null &&

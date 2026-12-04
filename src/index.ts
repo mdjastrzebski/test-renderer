@@ -1,12 +1,12 @@
 export { flushSync } from "./flush-sync";
 export { createPortal } from "./portal";
 export { createRoot } from "./renderer";
-export { TestContainer } from "./test-instance";
 
 export type { Root, RootOptions } from "./renderer";
 export type { CreateRefValue } from "./reconciler";
-export type { TestInstance, TestNode } from "./test-instance-type";
-
+export type { TestContainer } from "./test-container";
+export type { TestElement } from "./test-element";
+export type { TestChild, TestInstance } from "./test-instance";
 export type { JsonElement, JsonNode } from "./to-json";
 export type { QueryOptions } from "./query-all";
 

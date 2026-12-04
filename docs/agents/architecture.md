@@ -5,7 +5,7 @@ Key files:
 - `src/index.ts` is the public entry point and exports `createRoot`.
 - `src/renderer.ts` creates renderer roots and coordinates public rendering APIs.
 - `src/reconciler/` defines the `react-reconciler` host config, split into functional slices.
-- `src/test-instance.ts` defines `TestInstance`, the main wrapper around rendered host nodes.
+- `src/test-element.ts` defines `TestElement` (host elements) and `src/test-container.ts` defines `TestContainer` (`root.container` and native containers, with `attach`/`detach`). Both are classes with no shared base class, and the package exports them as types only, so there's no `instanceof`: `kind` tells them apart. `src/test-instance.ts` defines the union `TestInstance = TestElement | TestContainer`, `TestChild`, and the shared tree logic (`getParent`, `getChildren`, `fromHostNode`, `resolveHostNode`). Attached native containers are transparent: `getTreeChildren` and `getTreeParent` in `src/reconciler/utils.ts` splice them out. The class files and `test-instance.ts` import each other, which is safe because they only use each other at call time.
 - `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format.
 - `src/query-all.ts` contains tree traversal helpers used for querying.
 - `src/performance.ts` contains optional performance instrumentation.
