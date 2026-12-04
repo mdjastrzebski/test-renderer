@@ -1,10 +1,10 @@
 import { isValidElement, type ReactElement } from "react";
 import { ConcurrentRoot } from "react-reconciler/constants.js";
 
-import { detachRootContainers } from "./container";
 import { measureEnd, measureStart } from "./performance";
 import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
+import { detachRootContainers } from "./reconciler/root-binding";
 import { createRootContainer, unmountedContainers } from "./reconciler/utils";
 import { TestInstance } from "./test-instance";
 

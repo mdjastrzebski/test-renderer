@@ -1,7 +1,15 @@
 import { Tag } from "./constants";
-import { attachNativeContainer, createNativeContainer, detachNativeContainer } from "./container";
 import type { Container, Instance } from "./reconciler";
-import { isRootContainer } from "./reconciler/utils";
+import { bindContainerToRoot } from "./reconciler/root-binding";
+import {
+  attachContainerToParent,
+  deletedInstances,
+  detachContainerFromParent,
+  getAttachedContainers,
+  getRootContainer,
+  isRootContainer,
+  unmountedContainers,
+} from "./reconciler/utils";
 import { resolveHostNode, TestInstance } from "./test-instance";
 import { describeValue } from "./utils";
 
@@ -21,7 +29,17 @@ import { describeValue } from "./utils";
  * @param props - The container's `props`, copied. React never changes them.
  */
 export function createContainer(type: string, props?: Record<string, unknown>): TestInstance {
-  return TestInstance.fromInstance(createNativeContainer(type, props));
+  const container: Container = {
+    tag: Tag.Container,
+    type,
+    props: { ...props },
+    parent: null,
+    children: [],
+    rootContainer: null,
+    isHidden: false,
+    config: {},
+  };
+  return TestInstance.fromInstance(container);
 }
 
 /**
@@ -39,16 +57,30 @@ export function attachContainer(
   index?: number,
 ): void {
   const containerNode = resolveNativeContainer(container, "attachContainer(...)");
-  attachNativeContainer(containerNode, () => resolveAttachParent(parent), index);
+  if (
+    containerNode.rootContainer !== null &&
+    unmountedContainers.has(containerNode.rootContainer)
+  ) {
+    throw new Error("attachContainer(...): the container's root has been unmounted.");
+  }
+
+  const parentNode = resolveAttachParent(parent);
+  assertValidParent(containerNode, parentNode);
+  assertValidIndex(containerNode, parentNode, index);
+  // A container with no root yet joins the parent's root.
+  bindContainerToRoot(containerNode, getRootContainer(parentNode), "attachContainer(...)");
+  attachContainerToParent(containerNode, parentNode, index);
 }
 
 /**
- * Detaches a native container. Does nothing when it's detached.
+ * Detaches a native container. Does nothing when it's detached, also after the root unmounts:
+ * `root.unmount()` detaches every container before React runs effect cleanups, and a cleanup that
+ * detaches its cell must not throw.
  *
  * @param container - A native container from `createContainer`.
  */
 export function detachContainer(container: TestInstance): void {
-  detachNativeContainer(resolveNativeContainer(container, "detachContainer(...)"));
+  detachContainerFromParent(resolveNativeContainer(container, "detachContainer(...)"));
 }
 
 function isNativeContainer(node: Container | Instance | undefined): node is Container {
@@ -93,4 +125,43 @@ function resolveAttachParent(parent: unknown): Container | Instance {
   }
 
   return parentNode;
+}
+
+function assertValidParent(container: Container, parentNode: Container | Instance): void {
+  if (container.rootContainer !== null && parentNode.rootContainer !== container.rootContainer) {
+    throw new Error("attachContainer(...): parent belongs to a different root.");
+  }
+
+  if (parentNode.rootContainer !== null && unmountedContainers.has(parentNode.rootContainer)) {
+    throw new Error("attachContainer(...): the parent's root has been unmounted.");
+  }
+
+  if (parentNode.tag === Tag.Instance && deletedInstances.has(parentNode)) {
+    throw new Error("attachContainer(...): parent is an element React has removed.");
+  }
+
+  for (let node: Container | Instance | null = parentNode; node !== null; node = node.parent) {
+    if (node === container) {
+      throw new Error(
+        "attachContainer(...): a container cannot be attached to itself or to one of its descendants.",
+      );
+    }
+  }
+}
+
+function assertValidIndex(
+  container: Container,
+  parentNode: Container | Instance,
+  index: number | undefined,
+): void {
+  if (index === undefined) {
+    return;
+  }
+
+  const count = getAttachedContainers(parentNode).filter((other) => other !== container).length;
+  if (!Number.isInteger(index) || index < 0 || index > count) {
+    throw new RangeError(
+      `attachContainer(...): index must be an integer between 0 and ${String(count)}, but received ${String(index)}.`,
+    );
+  }
 }

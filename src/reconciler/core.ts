@@ -1,10 +1,10 @@
 import type { Fiber } from "react-reconciler";
 
 import { Tag } from "../constants";
-import { bindPortalToRoot } from "../container";
 import { mark, measureEnd, measureStart } from "../performance";
 import { TestInstance } from "../test-instance";
 import { formatComponentList } from "../utils";
+import { bindPortalToRoot } from "./root-binding";
 import type {
   Container,
   HostContainer,
