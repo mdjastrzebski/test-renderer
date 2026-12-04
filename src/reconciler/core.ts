@@ -1,6 +1,7 @@
 import type { Fiber } from "react-reconciler";
 
 import { Tag } from "../constants";
+import { bindPortalToRoot } from "../container";
 import { mark, measureEnd, measureStart } from "../performance";
 import { TestInstance } from "../test-instance";
 import { formatComponentList } from "../utils";
@@ -223,19 +224,16 @@ export const coreHostConfig = {
    * This method happens **in the render phase**. Do not mutate the tree from it.
    *
    * React calls it for the root when a render starts and for each portal it enters, so this is
-   * where a portal into another root's element is rejected.
+   * where a portal gets its root, and a portal into another root's element is rejected.
    */
   getRootHostContext(rootContainer: HostContainer): HostContext {
     mark("reconciler/getRootHostContext");
 
     if (rootContainer.tag === Tag.PortalContainer) {
-      if (
-        renderingRootContainer !== null &&
-        rootContainer.rootContainer !== renderingRootContainer
-      ) {
-        throw new Error(
-          "createPortal(...): the target belongs to a different root. Portal into an element rendered by the same root, or into its root.container.",
-        );
+      // Only metadata changes here, not the tree: a native container target with no root yet
+      // joins the rendering root, so the portal's children get that root's config.
+      if (renderingRootContainer !== null) {
+        bindPortalToRoot(rootContainer, renderingRootContainer);
       }
     } else {
       renderingRootContainer = rootContainer;

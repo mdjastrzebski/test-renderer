@@ -21,7 +21,7 @@ const refValuesBeingCreated = new WeakSet<Instance>();
  * Represents a rendered host element in the test renderer tree, or the root container
  * (`root.container`). Provides a DOM-like API for querying and inspecting rendered components.
  *
- * Native containers (`root.createContainer`) are not part of the tree: once attached, they're
+ * Native containers (`createContainer`) are not part of the tree: once attached, they're
  * transparent, and their content shows up where they are attached.
  */
 export class TestInstance {
@@ -171,8 +171,9 @@ export class TestInstance {
  * by their content, and hidden children are left out by default.
  */
 export function getChildren(node: Instance | Container): TestNode[] {
+  // A native container with no root yet has no children, so its missing config doesn't matter.
   const shouldExcludeHiddenChildren =
-    node.rootContainer.config.transformHiddenInstanceProps == null;
+    node.rootContainer?.config.transformHiddenInstanceProps == null;
 
   return getTreeChildren(node.children)
     .filter((child) => !child.isHidden || !shouldExcludeHiddenChildren)

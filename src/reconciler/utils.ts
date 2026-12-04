@@ -41,7 +41,7 @@ export function createRootContainer(config: ReconcilerConfig): Container {
     props: {},
     parent: null,
     children: [],
-    rootContainer: null as unknown as Container,
+    rootContainer: null,
     isHidden: false,
     config,
   };
@@ -67,10 +67,17 @@ export function getContainerTarget(container: HostContainer): Container | Instan
 }
 
 /**
- * Resolves a `containerInfo` React passed in to the root whose config applies.
+ * Resolves a `containerInfo` React passed in (or a host node) to the root whose config applies. A
+ * portal's root is known by the time React creates its children: `getRootHostContext` sets it when
+ * React enters the portal. Elements and root containers always have a root.
  */
-export function getRootContainer(container: HostContainer): Container {
-  return container.rootContainer;
+export function getRootContainer(node: HostContainer | Instance): Container {
+  const rootContainer = node.rootContainer;
+  if (rootContainer === null) {
+    throw new Error("Internal error: the node has no root yet.");
+  }
+
+  return rootContainer;
 }
 
 /**

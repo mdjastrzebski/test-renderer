@@ -22,9 +22,13 @@ export type ReconcilerConfig = {
  * A native view that holds React-managed views.
  *
  * The root container is the one React renders into: its `rootContainer` is itself, its `type` is
- * `''` and it has no parent. Other (native) containers are created by `root.createContainer` and
- * attached under a host node of the same root by test code. React never creates or moves them, and
- * its content reaches them only through portals.
+ * `''` and it has no parent. Other (native) containers are created by `createContainer` and
+ * attached under a host node by test code. React never creates or moves them, and its content
+ * reaches them only through portals.
+ *
+ * A native container starts without a root (`rootContainer` is `null`). It joins one the first
+ * time it is attached, or the first time React renders a portal into it, and never changes root
+ * after that. Until then it is empty and detached.
  */
 export type Container = {
   tag: typeof Tag.Container;
@@ -32,7 +36,7 @@ export type Container = {
   props: Props;
   parent: Container | Instance | null;
   children: Array<HostNode>;
-  rootContainer: Container;
+  rootContainer: Container | null;
   isHidden: false;
   config: ReconcilerConfig;
 };
@@ -46,12 +50,13 @@ export type HostNode = Instance | TextInstance | Container;
  * the root the target belongs to. Container methods called with it change `target.children`.
  *
  * There is one per target, so re-rendering a portal keeps the same `containerInfo` and React does
- * not remount its content.
+ * not remount its content. For a native container that has no root yet, `rootContainer` is `null`
+ * until React enters the portal (see `getRootHostContext`).
  */
 export type PortalContainer = {
   tag: typeof Tag.PortalContainer;
   target: Container | Instance;
-  rootContainer: Container;
+  rootContainer: Container | null;
   config: ReconcilerConfig;
 };
 

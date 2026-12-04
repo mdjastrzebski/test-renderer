@@ -21,7 +21,7 @@ const portalContainers = new WeakMap<Container | Instance, PortalContainer>();
  *
  * @param children - What to render into the target.
  * @param target - A `TestInstance` (an element, for example found by a query or received from a
- * ref, or `root.container`), a `TestContainer` from `root.createContainer`, or the value a ref
+ * ref, or `root.container`), a `TestContainer` from `createContainer`, or the value a ref
  * received from the `createRefValue` root option.
  * @param key - Optional key for the portal. Changing it remounts the portal's content.
  */
@@ -31,8 +31,9 @@ export function createPortal(
   key?: string | null,
 ): ReactPortal {
   const hostNode = resolvePortalTarget(target);
+  // `null` for a native container with no root yet: it joins one when React renders the portal.
   const rootContainer = hostNode.rootContainer;
-  if (unmountedContainers.has(rootContainer)) {
+  if (rootContainer !== null && unmountedContainers.has(rootContainer)) {
     throw new Error("createPortal(...): the target belongs to a root that has been unmounted.");
   }
 
@@ -42,7 +43,7 @@ export function createPortal(
       tag: Tag.PortalContainer,
       target: hostNode,
       rootContainer,
-      config: rootContainer.config,
+      config: rootContainer?.config ?? {},
     };
     portalContainers.set(hostNode, portalContainer);
   }

@@ -1,12 +1,11 @@
 import { isValidElement, type ReactElement } from "react";
 import { ConcurrentRoot } from "react-reconciler/constants.js";
 
-import { createNativeContainer, detachRootContainers } from "./container";
+import { detachRootContainers } from "./container";
 import { measureEnd, measureStart } from "./performance";
 import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { createRootContainer, unmountedContainers } from "./reconciler/utils";
-import { TestContainer } from "./test-container";
 import { TestInstance } from "./test-instance";
 
 // Refs:
@@ -88,14 +87,6 @@ export type Root = {
   unmount: () => void;
   /** The root container: the native view React renders into. */
   container: TestInstance;
-  /**
-   * Creates a native container owned by this root. It is detached at first: attach it with
-   * `container.attach(parent)`, and render into it with `createPortal(children, container)`.
-   *
-   * @param type - The container's `type`, as in queries and `toJSON()`.
-   * @param props - The container's `props`. React never changes them.
-   */
-  createContainer: (type: string, props?: Record<string, unknown>) => TestContainer;
 };
 
 /**
@@ -166,18 +157,9 @@ export function createRoot(options?: RootOptions): Root {
     container = null;
   };
 
-  const createContainer = (type: string, props?: Record<string, unknown>): TestContainer => {
-    if (container == null) {
-      throw new Error("Cannot create a container after unmount");
-    }
-
-    return TestContainer.fromContainer(createNativeContainer(container, type, props));
-  };
-
   return {
     render,
     unmount,
-    createContainer,
     get container(): TestInstance {
       if (container == null) {
         throw new Error("Cannot access .container on unmounted test renderer");

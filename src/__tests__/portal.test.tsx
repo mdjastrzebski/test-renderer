@@ -494,7 +494,7 @@ test("createPortal rejects a target from another root", async () => {
   await expect(
     renderWithAct(root, <>{createPortal(<li />, otherRoot.container)}</>),
   ).rejects.toThrow(
-    "createPortal(...): the target belongs to a different root. Portal into an element rendered by the same root, or into its root.container.",
+    "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
   );
   expect(otherRoot.container.children).toHaveLength(1);
 });

@@ -13,7 +13,7 @@ const containerMap = new WeakMap<Container, TestContainer>();
 /**
  * A handle to a native container: a native view React does not manage, such as a cell of a
  * native list, into which React renders through `createPortal`. Test code, standing in for native
- * code, creates it with `root.createContainer` and places it with `attach` and `detach`.
+ * code, creates it with `createContainer` and places it with `attach` and `detach`.
  *
  * It is not a `TestInstance` and never shows up in the tree: once attached, it is transparent, and
  * its content shows up in `children`, `queryAll` and `toJSON()` where it is attached.
@@ -26,12 +26,12 @@ export class TestContainer {
     this.container = container;
   }
 
-  /** The type passed to `root.createContainer`. */
+  /** The type passed to `createContainer`. */
   get type(): string {
     return this.container.type;
   }
 
-  /** The props passed to `root.createContainer`. React never changes them. */
+  /** The props passed to `createContainer`. React never changes them. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   get props(): Record<string, any> {
     return this.container.props;

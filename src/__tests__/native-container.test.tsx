@@ -2,13 +2,17 @@ import { beforeEach, expect, jest, test } from "@jest/globals";
 import {
   createContext,
   type ReactNode,
+  type Ref,
   Suspense,
   use,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 
+import { createContainer } from "../create-container";
 import { createPortal } from "../portal";
 import type { Container } from "../reconciler";
 import { mutationHostConfig } from "../reconciler/mutation";
@@ -23,7 +27,7 @@ declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace JSX {
     interface IntrinsicElements {
-      list: { id?: string; children?: ReactNode };
+      list: { id?: string; children?: ReactNode; ref?: Ref<object | null> };
     }
   }
 }
@@ -86,7 +90,7 @@ test("acceptance example: rows follow their cells and keep their state", async (
     );
   }
 
-  const cells = [root.createContainer("cell"), root.createContainer("cell")];
+  const cells = [createContainer("cell"), createContainer("cell")];
   await act(() => {
     root.render(<List cells={cells} />);
   });
@@ -116,16 +120,15 @@ test("acceptance example: rows follow their cells and keep their state", async (
 });
 
 test("createContainer copies its props instead of sharing the caller's object", () => {
-  const root = createRoot();
   const props = { id: 1 };
-  const cell = root.createContainer("cell", props);
+  const cell = createContainer("cell", props);
   props.id = 2;
   expect(cell.props).toEqual({ id: 1 });
 });
 
 test("a portal into an attached container is part of the root's tree; the container is not", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell", { id: "c1", children: "ignored" });
+  const cell = createContainer("cell", { id: "c1", children: "ignored" });
   await renderWithAct(
     root,
     <>
@@ -166,7 +169,7 @@ test("a portal into an attached container is part of the root's tree; the contai
 
 test("a parent lists its React children, then its containers' content, then portal children", async () => {
   const root = createRoot();
-  const [c1, c2, c3] = ["c1", "c2", "c3"].map((id) => root.createContainer("cell", { id }));
+  const [c1, c2, c3] = ["c1", "c2", "c3"].map((id) => createContainer("cell", { id }));
 
   function App({ own, portaled }: { own: string[]; portaled: string[] }) {
     const [host, setHost] = useState<TestInstance | null>(null);
@@ -232,7 +235,7 @@ test("a parent lists its React children, then its containers' content, then port
 
 test("containers attached to the root container survive the root's first render", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell", { id: "c1" });
+  const cell = createContainer("cell", { id: "c1" });
   cell.attach(root.container);
 
   await renderWithAct(
@@ -255,7 +258,7 @@ test("a native list: cells in data order with one portal each", async () => {
   const cellFor = (item: string) => {
     let cell = cells.get(item);
     if (cell === undefined) {
-      cell = root.createContainer("cell", { id: item });
+      cell = createContainer("cell", { id: item });
       cells.set(item, cell);
     }
     return cell;
@@ -313,7 +316,7 @@ test("a native list: cells in data order with one portal each", async () => {
 
 test("detaching a container keeps its portal content mounted until it is re-attached", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell");
+  const cell = createContainer("cell");
   const unmount = jest.fn<() => void>();
   function Row() {
     useEffect(() => unmount, []);
@@ -352,7 +355,7 @@ test("detaching a container keeps its portal content mounted until it is re-atta
 
 test("containers stay attached to a parent React removed, attach rejects it, and root.unmount() detaches them", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell");
+  const cell = createContainer("cell");
 
   function App({ showList }: { showList: boolean }) {
     return (
@@ -375,7 +378,7 @@ test("containers stay attached to a parent React removed, attach rejects it, and
   expect(list.children).toEqual([row]);
   expect(row.parent).toBe(list);
 
-  const other = root.createContainer("other");
+  const other = createContainer("other");
   expect(() => {
     other.attach(list);
   }).toThrow("attach(...): parent is an element React has removed.");
@@ -405,7 +408,7 @@ test("Suspense hiding an ancestor leaves its containers out, or keeps their prop
   }
 
   async function renderSuspended(root: Root) {
-    const cell = root.createContainer("cell", { id: "c1" });
+    const cell = createContainer("cell", { id: "c1" });
     function App({ suspend }: { suspend: boolean }) {
       return (
         <Suspense fallback={<progress />}>
@@ -452,7 +455,7 @@ test("Suspense hiding an ancestor leaves its containers out, or keeps their prop
 test("createRefValue is never called for containers", () => {
   const createRefValue = jest.fn(() => ({ native: "view" }));
   const root = createRoot({ createRefValue });
-  root.createContainer("cell");
+  createContainer("cell");
   expect(root.container.refValue).toBeNull();
   expect(createRefValue).not.toHaveBeenCalled();
 });
@@ -462,8 +465,8 @@ test("createPortal accepts a TestContainer, and attach accepts a TestInstance or
     readonly isNativeView = true;
   }
   const root = createRoot({ createRefValue: () => new FakeNativeView() });
-  const first = root.createContainer("cell", { id: "first" });
-  const second = root.createContainer("cell", { id: "second" });
+  const first = createContainer("cell", { id: "first" });
+  const second = createContainer("cell", { id: "second" });
 
   await renderWithAct(
     root,
@@ -485,7 +488,7 @@ test("createPortal accepts a TestContainer, and attach accepts a TestInstance or
 test("the root container is a TestInstance; native containers are only handles", async () => {
   const root = createRoot();
   await renderWithAct(root, <list />);
-  const cell = root.createContainer("cell");
+  const cell = createContainer("cell");
   cell.attach(root.container);
 
   // The root container is the same TestInstance as without native containers.
@@ -506,9 +509,9 @@ test("the root container is a TestInstance; native containers are only handles",
 
 test("attach rejects invalid parents and indexes", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell");
-  const other = root.createContainer("other");
-  const third = root.createContainer("third");
+  const cell = createContainer("cell");
+  const other = createContainer("other");
+  const third = createContainer("third");
 
   await renderWithAct(
     root,
@@ -579,9 +582,9 @@ test("attach rejects invalid parents and indexes", async () => {
   expect(childIds(list)).toEqual(["o", "c"]);
 });
 
-test("attach and createContainer throw after the root unmounts; detach does nothing", async () => {
+test("attach and createPortal throw after the container's root unmounts; detach does nothing", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell");
+  const cell = createContainer("cell");
   await renderWithAct(root, <list />);
   const list = findOne(root, "list");
   cell.attach(list);
@@ -594,7 +597,6 @@ test("attach and createContainer throw after the root unmounts; detach does noth
   expect(() => {
     cell.detach();
   }).not.toThrow();
-  expect(() => root.createContainer("cell")).toThrow("Cannot create a container after unmount");
   expect(() => createPortal(<li />, cell)).toThrow(
     "createPortal(...): the target belongs to a root that has been unmounted.",
   );
@@ -602,7 +604,7 @@ test("attach and createContainer throw after the root unmounts; detach does noth
 
 test("an effect cleanup can detach its cell during root.unmount()", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell");
+  const cell = createContainer("cell");
   const cleanups: string[] = [];
   function List() {
     useEffect(() => {
@@ -629,7 +631,8 @@ test("an effect cleanup can detach its cell during root.unmount()", async () => 
 
 test("a portal into another root's container is rejected", async () => {
   const otherRoot = createRoot();
-  const cell = otherRoot.createContainer("cell");
+  const cell = createContainer("cell");
+  cell.attach(otherRoot.container);
 
   const root = createRoot({ onUncaughtError: jest.fn() });
   await expect(renderWithAct(root, <>{createPortal(<li />, cell)}</>)).rejects.toThrow(
@@ -643,7 +646,7 @@ test("a function ref value of an element works as a createPortal target and an a
   const root = createRoot({
     createRefValue: (instance) => (instance.type === "list" ? nativeList : undefined),
   });
-  const cell = root.createContainer("cell");
+  const cell = createContainer("cell");
   function App({ withRow }: { withRow: boolean }) {
     return (
       <>
@@ -669,7 +672,7 @@ test("a context provider above a portal reaches a row rendered into a container"
   }
 
   const root = createRoot();
-  const cell = root.createContainer("cell");
+  const cell = createContainer("cell");
   await renderWithAct(
     root,
     <>
@@ -684,7 +687,7 @@ test("a context provider above a portal reaches a row rendered into a container"
 
 test("several portals into one container appear in mount order", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell");
+  const cell = createContainer("cell");
   function App({ portals }: { portals: string[] }) {
     return (
       <>
@@ -704,8 +707,8 @@ test("several portals into one container appear in mount order", async () => {
 
 test("attached containers are transparent; detached content is off screen", async () => {
   const root = createRoot();
-  const cell = root.createContainer("cell", { id: "cell" });
-  const empty = root.createContainer("cell", { id: "empty" });
+  const cell = createContainer("cell", { id: "cell" });
+  const empty = createContainer("cell", { id: "empty" });
 
   await renderWithAct(
     root,
@@ -751,4 +754,102 @@ test("attached containers are transparent; detached content is off screen", asyn
   expect(row.parent).toBeNull();
   expect(inner.parent).toBe(row);
   expect(cell.queryAll((node) => node.type === "li")).toEqual([row]);
+});
+
+test("a container needs no root: it joins one on first attach or first portal render", async () => {
+  class FakeNativeView {
+    readonly isNativeView = true;
+  }
+  const root = createRoot({ createRefValue: () => new FakeNativeView() });
+  const viaPortal = createContainer("cell", { id: "via-portal" });
+  const viaAttach = createContainer("cell", { id: "via-attach" });
+
+  // Before it joins a root, a container is empty and detached.
+  expect(viaPortal.parent).toBeNull();
+  expect(viaPortal.children).toEqual([]);
+  expect(markup(viaPortal)).toBe('<cell id="via-portal"></cell>');
+  expect(viaPortal.queryAll(() => true)).toEqual([]);
+
+  await renderWithAct(
+    root,
+    <>
+      <list />
+      {createPortal(<li id="a" />, viaPortal)}
+    </>,
+  );
+  // The portal render made `viaPortal` join `root`: its content uses the root's config.
+  const [row] = viaPortal.children as TestInstance[];
+  expect(row.refValue).toBeInstanceOf(FakeNativeView);
+
+  // `viaAttach` joins `root` when it's attached to one of the root's elements.
+  viaAttach.attach(findOne(root, "list"));
+  viaPortal.attach(findOne(root, "list"), 0);
+  expect(viaAttach.parent).toBe(findOne(root, "list"));
+  expect(markup(root.container)).toBe('<><list><li id="a"></li></list></>');
+
+  // Once joined, a container keeps its root.
+  const otherRoot = createRoot({ onUncaughtError: jest.fn() });
+  await renderWithAct(otherRoot, <list />);
+  expect(() => {
+    viaAttach.attach(findOne(otherRoot, "list"));
+  }).toThrow("attach(...): parent belongs to a different root.");
+  await expect(renderWithAct(otherRoot, <>{createPortal(<li />, viaAttach)}</>)).rejects.toThrow(
+    "createPortal(...): the target belongs to a different root.",
+  );
+
+  // Unmounting the root detaches every container that joined it.
+  await unmountWithAct(root);
+  expect(viaPortal.parent).toBeNull();
+  expect(viaAttach.parent).toBeNull();
+});
+
+test("a mock creates and attaches its cells without access to the root", async () => {
+  // Stands in for a Jest mock of a native list: no root in scope, only createContainer.
+  function MockNativeList({ items }: { items: string[] }) {
+    const [cells] = useState(() => new Map<string, TestContainer>());
+    const listRef = useRef<object | null>(null);
+    const cellFor = (item: string) => {
+      let cell = cells.get(item);
+      if (cell === undefined) {
+        cell = createContainer("cell", { id: item });
+        cells.set(item, cell);
+      }
+      return cell;
+    };
+
+    useLayoutEffect(() => {
+      items.forEach((item, index) => {
+        cellFor(item).attach(listRef.current!, index);
+      });
+    });
+
+    return (
+      <>
+        <list
+          ref={(node) => {
+            listRef.current = node;
+          }}
+        />
+        {items.map((item) => createPortal(<span>{item}</span>, cellFor(item), item))}
+      </>
+    );
+  }
+
+  const root = createRoot();
+  await renderWithAct(root, <MockNativeList items={["a", "b"]} />);
+  expect(markup(root.container)).toBe("<><list><span>a</span><span>b</span></list></>");
+
+  await renderWithAct(root, <MockNativeList items={["b", "a"]} />);
+  expect(markup(root.container)).toBe("<><list><span>b</span><span>a</span></list></>");
+});
+
+test("attaching a new container to an element of an unmounted root throws", async () => {
+  const root = createRoot();
+  await renderWithAct(root, <list />);
+  const list = findOne(root, "list");
+  await unmountWithAct(root);
+
+  expect(() => {
+    createContainer("cell").attach(list);
+  }).toThrow("attach(...): the parent's root has been unmounted.");
 });
