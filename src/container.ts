@@ -10,7 +10,7 @@ import {
   getRoot,
   isNativeContainer,
 } from "./reconciler/utils";
-import { resolveHostNode, TestInstance } from "./test-instance";
+import { resolveInternalNode, TestInstance } from "./test-instance";
 import { describeValue } from "./utils";
 
 /**
@@ -70,7 +70,7 @@ export function detachContainer(container: TestInstance): void {
 }
 
 function resolveNativeContainer(container: unknown, method: string): Container {
-  const node = container instanceof TestInstance ? resolveHostNode(container) : undefined;
+  const node = container instanceof TestInstance ? resolveInternalNode(container) : undefined;
   if (!isNativeContainer(node)) {
     throw new TypeError(
       `${method}: container must be a native container from createContainer, but received ${describeContainerArgument(container, node)}.`,
@@ -93,7 +93,7 @@ function describeContainerArgument(value: unknown, node: Container | Instance | 
 }
 
 function resolveAttachParent(parent: unknown): Container | Instance {
-  const parentNode = resolveHostNode(parent);
+  const parentNode = resolveInternalNode(parent);
   if (isNativeContainer(parentNode)) {
     throw new TypeError(
       "attachContainer(...): a container cannot be attached to another container. Attach it to an element or root.container.",

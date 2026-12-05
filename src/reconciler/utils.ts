@@ -1,8 +1,8 @@
 import { CONTAINER_TYPE, Tag } from "../constants";
 import type {
   Container,
-  HostNode,
   Instance,
+  InternalNode,
   InternalRoot,
   RootConfig,
   TextInstance,
@@ -44,11 +44,11 @@ export function createNativeContainer(type: string, props: Record<string, unknow
   };
 }
 
-export function isRootContainer(node: HostNode | undefined): node is Container {
+export function isRootContainer(node: InternalNode | undefined): node is Container {
   return node?.tag === Tag.Container && node.root?.container === node;
 }
 
-export function isNativeContainer(node: HostNode | undefined): node is Container {
+export function isNativeContainer(node: InternalNode | undefined): node is Container {
   return node?.tag === Tag.Container && node.root?.container !== node;
 }
 
@@ -127,7 +127,7 @@ export function removeChildFromParent(
 }
 
 export function clearOwnChildren(container: Container): void {
-  const kept: HostNode[] = [];
+  const kept: InternalNode[] = [];
   for (const child of container.children) {
     if (child.tag === Tag.Container) {
       kept.push(child);

@@ -18,7 +18,7 @@ import type { Container } from "../reconciler";
 import { mutationHostConfig } from "../reconciler/mutation";
 import { createRoot } from "../renderer";
 import type { TestInstance } from "../test-instance";
-import { resolveHostNode, TestInstance as TestInstanceClass } from "../test-instance";
+import { resolveInternalNode, TestInstance as TestInstanceClass } from "../test-instance";
 import { getErrorClass, getRejectionClass } from "../test-utils/errors";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 import type { JsonNode } from "../to-json";
@@ -229,7 +229,7 @@ test("containers attached to the root container survive the root's first render"
   await renderWithAct(root, <main />);
   expect(childIds(root.container)).toEqual(["main", "c1"]);
 
-  mutationHostConfig.clearContainer(resolveHostNode(root.container) as Container);
+  mutationHostConfig.clearContainer(resolveInternalNode(root.container) as Container);
   expect(childIds(root.container)).toEqual(["c1"]);
   expect(cell.parent).toBe(root.container);
 });

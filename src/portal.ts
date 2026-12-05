@@ -5,7 +5,7 @@ import type { Container } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { isNativeContainer, isRootContainer } from "./reconciler/utils";
 import type { TestInstance } from "./test-instance";
-import { resolveHostNode } from "./test-instance";
+import { resolveInternalNode } from "./test-instance";
 import { describeValue } from "./utils";
 
 /**
@@ -37,19 +37,19 @@ export function createPortal(
 }
 
 function resolvePortalTarget(target: unknown): Container {
-  const hostNode = resolveHostNode(target);
-  if (isNativeContainer(hostNode)) {
-    return hostNode;
+  const node = resolveInternalNode(target);
+  if (isNativeContainer(node)) {
+    return node;
   }
 
   let received = describeValue(target);
   let hint = "";
-  if (isRootContainer(hostNode)) {
+  if (isRootContainer(node)) {
     received = "root.container";
     hint =
       " Attach a native container to root.container with attachContainer and portal into the container.";
-  } else if (hostNode?.tag === Tag.Instance) {
-    received = `an element (<${hostNode.type}>)`;
+  } else if (node?.tag === Tag.Instance) {
+    received = `an element (<${node.type}>)`;
     hint =
       " Attach a native container to the element with attachContainer and portal into the container.";
   }

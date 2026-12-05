@@ -118,7 +118,7 @@ export class TestInstance {
   }
 
   /** @internal */
-  static getHostNode(testInstance: TestInstance): Instance | Container {
+  static getInternalNode(testInstance: TestInstance): Instance | Container {
     return testInstance.instance;
   }
 
@@ -175,9 +175,9 @@ export class TestInstance {
   }
 }
 
-export function resolveHostNode(value: unknown): Instance | Container | undefined {
+export function resolveInternalNode(value: unknown): Instance | Container | undefined {
   if (value instanceof TestInstance) {
-    return TestInstance.getHostNode(value);
+    return TestInstance.getInternalNode(value);
   }
 
   if ((typeof value === "object" && value !== null) || typeof value === "function") {

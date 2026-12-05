@@ -7,19 +7,23 @@ Key files:
 - `src/reconciler/` defines the `react-reconciler` host config, split into functional slices.
 - `src/test-instance.ts` defines `TestInstance`, the main wrapper around rendered host nodes: host
   elements, the root container and native containers.
+  `TestInstance.getInternalNode` and `resolveInternalNode` map a `TestInstance` (or a ref value)
+  back to its `InternalNode`.
 - `src/portal.ts` defines `createPortal`. It accepts only native containers for now, and hands
   React the native container itself as the portal's `containerInfo`, so the container methods in
   `mutation.ts` treat a portal like the root container. `getRootHostContext` in `core.ts` records
-  the root being rendered, binds a native container with no root yet to it, and rejects a portal
-  into another root's container. Portal children's `parent` is the container (the host tree), not
-  the component that rendered the portal.
+  the `InternalRoot` being rendered, binds a native container with no root yet to it, rejects a
+  portal into another root's container, and puts the resolved root in `HostContext.root`. Portal
+  children's `parent` is the container (the host tree), not the component that rendered the
+  portal.
 - `src/container.ts` defines the native container API: `createContainer`, `attachContainer` and
   `detachContainer`, with argument resolution and the parent and index checks. A native container
-  is a `Container` like the root container, but it has no root until it's first attached or
-  rendered into (`bindContainerToRoot`, called from `attachContainer` and `getRootHostContext`).
-  The tree operations (`attachContainerToParent`, `detachContainerFromParent`) and the registries
-  (`unmountedRoots`, `deletedInstances`, attached containers per root, detached by
-  `markRootUnmounted` from `root.unmount()`) live in `reconciler/utils.ts`. Attached containers come
+  is a `Container` like the root container, but its `root` is `null` until it's first attached or
+  rendered into (`bindContainerToRoot`, called from `attachContainer` and `getRootHostContext`);
+  it keeps that root afterwards. The tree operations (`attachContainerToParent`,
+  `detachContainerFromParent`) live in `reconciler/utils.ts`, and so does `markRootUnmounted`,
+  which `root.unmount()` calls to flag the `InternalRoot` as unmounted and detach its attached
+  containers. The `deletedInstances` registry lives there too. Attached containers come
   after the parent's own React children, and they don't nest, so a native container holds only
   portal children.
 - `src/flush-sync.ts` defines `flushSync` on top of the reconciler's `flushSyncFromReconciler`,
@@ -51,13 +55,24 @@ object to `TestHostConfig`.
 
 - `types.ts` holds every host type, including `TestHostConfig` (the `@types/react-reconciler` config).
   React's container type is `Container`: the root container, or the native container a portal
-  renders into. See [Reconciler Types](./reconciler-types.md) for known gaps and casts.
+  renders into. `InternalNode` is a node in a parent's `children`: an element, a text node or a
+  container. See [Reconciler Types](./reconciler-types.md) for known gaps and casts.
+  - `InternalRoot` is the private state of one root created by `createRoot`: its root `container`,
+    its `config` (`RootConfig`, the `RootOptions` the host config reads), `isUnmounted`, and the
+    `attachedContainers` that `root.unmount()` detaches. `createInternalRoot` creates it and
+    `getRoot` resolves a node to it. Every `Instance` and `TextInstance` has a `root`, a `Container`
+    has one when it is the root container or a native container that has been bound, and
+    `HostContext.root` carries it through the render phase, so `createInstance` and
+    `createTextInstance` read it instead of resolving it from the container React passes. Config
+    is read through `node.root.config`; containers have no config of their own.
+  - The root container is the `Container` whose `root.container` is itself (`isRootContainer`); a
+    native container is any other `Container` (`isNativeContainer`).
 - `utils.ts` holds the low-level tree helpers (`appendChildToParent`, `insertBeforeChild`,
   `removeChildFromParent`, `formatInstanceType`), `deepEqual`, and `nodeToInstanceMap`, the
   public-node registry mapping nodes handed to user code (`TestInstance`, ref values, scope
   instances) back to host instances. It also keeps the child order of a parent (own React children,
-  then attached native containers), the native container operations, and the registries of
-  unmounted roots and deleted instances.
+  then attached native containers), the native container operations, the creation and unmounting
+  of an `InternalRoot`, and the registry of deleted instances.
   - `appendChildToParent` and `insertBeforeChild` move a child that is already in the parent:
     React uses `insertBefore` for reordering as well as insertion.
   - React calls `removeChild` only for the top-level removed node, so `removeChildFromParent`

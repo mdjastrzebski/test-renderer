@@ -1,5 +1,5 @@
 import { Tag } from "./constants";
-import type { Container, HostNode, Instance, TextInstance } from "./reconciler";
+import type { Container, Instance, InternalNode, TextInstance } from "./reconciler";
 import { isRootContainer } from "./reconciler/utils";
 
 /** A node in the JSON representation - either a JsonElement or a text string. */
@@ -52,7 +52,7 @@ export function textInstanceToJson(instance: TextInstance): string | null {
   return instance.text;
 }
 
-export function childrenToJson(children: HostNode[]): JsonNode[] {
+export function childrenToJson(children: InternalNode[]): JsonNode[] {
   const result = [];
 
   for (const child of children) {

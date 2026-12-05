@@ -32,19 +32,19 @@ export type Container = {
   type: string;
   props: Props;
   parent: Container | Instance | null;
-  children: HostNode[];
+  children: InternalNode[];
   root: InternalRoot | null;
   isHidden: false;
 };
 
-export type HostNode = Instance | TextInstance | Container;
+export type InternalNode = Instance | TextInstance | Container;
 
 export type Instance = {
   tag: typeof Tag.Instance;
   type: string;
   props: Props;
   propsBeforeHiding: Props | null;
-  children: HostNode[];
+  children: InternalNode[];
   parent: Container | Instance | null;
   root: InternalRoot;
   isHidden: boolean;
