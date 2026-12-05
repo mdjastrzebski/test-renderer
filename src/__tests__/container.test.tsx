@@ -477,6 +477,58 @@ test("containers stay attached to a parent React removed, attach rejects it, and
   expect(row.parent).toBeNull();
 });
 
+test("attachContainer rejects an element React removes in the same commit, from a layout effect", async () => {
+  const root = createRoot();
+  const cell = createContainer("cell");
+  const errors: unknown[] = [];
+  let removed: TestInstance[] = [];
+
+  function Sibling({ showList }: { showList: boolean }) {
+    useLayoutEffect(() => {
+      if (showList) {
+        return;
+      }
+
+      // Same commit as the removal: React hasn't run passive effects yet.
+      for (const parent of removed) {
+        try {
+          attachContainer(cell, parent);
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+    }, [showList]);
+    return null;
+  }
+
+  function App({ showList }: { showList: boolean }) {
+    return (
+      <>
+        {showList && (
+          <list>
+            <li />
+          </list>
+        )}
+        <Sibling showList={showList} />
+      </>
+    );
+  }
+
+  await renderWithAct(root, <App showList />);
+  removed = [findOne(root, "list"), findOne(root, "li")];
+
+  await renderWithAct(root, <App showList={false} />);
+  expect(errors).toHaveLength(2);
+  for (const error of errors) {
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).constructor).toBe(Error);
+    expect((error as Error).message).toBe(
+      "attachContainer(...): parent is an element React has removed.",
+    );
+  }
+  expect(cell.parent).toBeNull();
+});
+
 test("Suspense hiding an ancestor leaves its containers out, or keeps their props", async () => {
   const promise = new Promise<string>(() => {});
   function Suspending() {

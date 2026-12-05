@@ -148,6 +148,7 @@ export function removeChildFromParent(
     parentInstance.children.splice(index, 1);
   }
 
+  markDeleted(child);
   child.parent = null;
 }
 
@@ -212,6 +213,19 @@ export function detachContainerFromParent(container: Container): void {
   container.parent = null;
   if (container.rootContainer !== null) {
     attachedContainers.get(container.rootContainer)?.delete(container);
+  }
+}
+
+function markDeleted(node: Instance | TextInstance): void {
+  if (node.tag === Tag.Text) {
+    return;
+  }
+
+  deletedInstances.add(node);
+  for (const child of node.children) {
+    if (child.tag !== Tag.Container && isOwnChild(child)) {
+      markDeleted(child);
+    }
   }
 }
 
