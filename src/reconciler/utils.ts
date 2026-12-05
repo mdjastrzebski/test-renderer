@@ -28,7 +28,9 @@ const portalChildren = new WeakSet<Instance | TextInstance>();
 export const unmountedRoots = new WeakSet<Container>();
 
 /**
- * Host instances React has deleted. Native containers can't be attached to them.
+ * Host instances React has deleted. Native containers can't be attached to them. React's removal
+ * marks a whole removed subtree in the mutation phase (`removeChildFromParent`), so layout effects
+ * and ref callbacks of the same commit already see it; `detachDeletedInstance` marks them again.
  */
 export const deletedInstances = new WeakSet<Instance>();
 
@@ -198,7 +200,8 @@ export function insertPortalChildBefore(
 }
 
 /**
- * Removes the child from the parent's list of children.
+ * Removes the child from the parent's list of children, and marks it and its React subtree as
+ * deleted.
  *
  * React only calls this for the top-level node being removed; the rest of the subtree is left to
  * garbage collection.
@@ -212,6 +215,7 @@ export function removeChildFromParent(
     parentInstance.children.splice(index, 1);
   }
 
+  markDeleted(child);
   child.parent = null;
 }
 
@@ -287,6 +291,23 @@ export function detachContainerFromParent(container: Container): void {
   container.parent = null;
   if (container.rootContainer !== null) {
     attachedContainers.get(container.rootContainer)?.delete(container);
+  }
+}
+
+/**
+ * Marks the instance and its own React children, recursively, as deleted. Attached containers and
+ * portal children are skipped: React doesn't delete them with the node they're in.
+ */
+function markDeleted(node: Instance | TextInstance): void {
+  if (node.tag === Tag.Text) {
+    return;
+  }
+
+  deletedInstances.add(node);
+  for (const child of node.children) {
+    if (child.tag !== Tag.Container && isOwnChild(child)) {
+      markDeleted(child);
+    }
   }
 }
 
