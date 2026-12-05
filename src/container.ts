@@ -69,8 +69,8 @@ export function detachContainer(container: TestInstance): void {
 }
 
 function resolveChildContainer(container: unknown, method: string): Container {
-  const node = container instanceof TestInstance ? resolveInternalNode(container) : undefined;
-  if (!isChildContainer(node)) {
+  const node = resolveInternalNode(container);
+  if (!(container instanceof TestInstance) || !isChildContainer(node)) {
     throw new TypeError(
       `${method}: container must be a child container from createContainer, but received ${describeArgument(container, node)}.`,
     );

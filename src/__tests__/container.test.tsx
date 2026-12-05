@@ -623,7 +623,10 @@ test("child containers are TestInstances in the tree, like root.container", asyn
 });
 
 test("attachContainer and detachContainer only accept child containers", async () => {
-  const root = createRoot();
+  class FakeNativeView {
+    readonly isNativeView = true;
+  }
+  const root = createRoot({ createRefValue: () => new FakeNativeView() });
   await renderWithAct(root, <list />);
   const list = findOne(root, "list");
 
@@ -640,6 +643,12 @@ test("attachContainer and detachContainer only accept child containers", async (
   expect(() => {
     detachContainer({} as TestInstance);
   }).toThrow("but received an object ([object Object]).");
+  expect(() => {
+    detachContainer(list.refValue as TestInstance);
+  }).toThrow("but received an element (<list>).");
+  expect(() => {
+    attachContainer(list.refValue as TestInstance, list);
+  }).toThrow("but received an element (<list>).");
   expect(
     getErrorClass(() => {
       attachContainer(root.container, list);
