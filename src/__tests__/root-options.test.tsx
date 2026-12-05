@@ -9,7 +9,7 @@ beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
 });
 
-test("isStrictMode option enables strict mode", async () => {
+test("isStrictMode option double-invokes renders and effects", async () => {
   let renderCount = 0;
   let effectCount = 0;
 
@@ -24,7 +24,6 @@ test("isStrictMode option enables strict mode", async () => {
   const renderer = createRoot({ isStrictMode: true });
   await renderWithAct(renderer, <Counter />);
 
-  // In strict mode, components render twice and effects run twice
   expect(renderCount).toBe(2);
   expect(effectCount).toBe(2);
 });

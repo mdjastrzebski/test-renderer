@@ -163,12 +163,10 @@ test("React.use with already resolved promise", async () => {
   `);
 });
 
-test("React.use with rejected promise throws error", async () => {
+test("React.use with a rejected promise and no error boundary rejects the render", async () => {
   const rejectedPromise = Promise.reject(new Error("Test error"));
 
   function AsyncComponent() {
-    // React.use throws a Suspense exception that cannot be caught in try/catch
-    // The error will propagate to the nearest error boundary or cause the render to fail
     const data = use(rejectedPromise);
     return <div>{data}</div>;
   }
@@ -185,7 +183,7 @@ test("React.use with rejected promise throws error", async () => {
   ).rejects.toThrowErrorMatchingInlineSnapshot(`"Test error"`);
 });
 
-test("Suspense with nested boundaries", async () => {
+test("Suspense with nested boundaries reveals the outer content before the inner one", async () => {
   let resolveOuter: (value: string) => void;
   let resolveInner: (value: string) => void;
 
@@ -223,7 +221,6 @@ test("Suspense with nested boundaries", async () => {
     </Suspense>,
   );
 
-  // Initially should show outer fallback
   expect(renderer.container).toMatchInlineSnapshot(`
     <>
       <div>
@@ -232,13 +229,11 @@ test("Suspense with nested boundaries", async () => {
     </>
   `);
 
-  // Resolve outer promise
   await act(async () => {
     resolveOuter!("Outer Data");
     await outerPromise;
   });
 
-  // Should show outer content with inner fallback
   expect(renderer.container).toMatchInlineSnapshot(`
     <>
       <div>
@@ -251,13 +246,11 @@ test("Suspense with nested boundaries", async () => {
     </>
   `);
 
-  // Resolve inner promise
   await act(async () => {
     resolveInner!("Inner Data");
     await innerPromise;
   });
 
-  // Should show both resolved
   expect(renderer.container).toMatchInlineSnapshot(`
     <>
       <div>

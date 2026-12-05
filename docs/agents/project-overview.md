@@ -8,7 +8,9 @@ Relevant source layout:
 
 - `src/` contains the implementation.
 - `src/__tests__/` contains unit tests.
-- `src/test-utils/` contains helpers used by project tests.
+- `src/test-utils/` contains helpers used by project tests. `react-constants.ts` mirrors values from React's source
+  (`ReactWorkTags.js`, `ReactEventPriorities.js` and `ReactSymbols.js`); `REACT_CONTEXT_TYPE` is
+  also used by `src/reconciler/misc.ts`.
 - `dist/` contains generated build output.
 
 ## Reference sources

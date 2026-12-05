@@ -11,14 +11,6 @@ export interface QueryOptions {
   matchDeepestOnly?: boolean;
 }
 
-/**
- * Find all descendant elements matching the predicate.
- *
- * @param instance - Root TestInstance to search from.
- * @param predicate - Function that returns true for matching elements.
- * @param options - Optional query configuration.
- * @returns Array of matching elements in tree order.
- */
 export function queryAll(
   instance: TestInstance,
   predicate: (instance: TestInstance) => boolean,
@@ -27,9 +19,6 @@ export function queryAll(
   const includeSelf = options?.includeSelf ?? false;
   const matchDeepestOnly = options?.matchDeepestOnly ?? false;
 
-  const results: TestInstance[] = [];
-
-  // Match descendants first but do not add them to results yet.
   const matchingDescendants: TestInstance[] = [];
 
   instance.children.forEach((child) => {
@@ -40,17 +29,10 @@ export function queryAll(
     matchingDescendants.push(...queryAll(child, predicate, { ...options, includeSelf: true }));
   });
 
-  if (
-    includeSelf &&
-    // When matchDeepestOnly = true: add current element only if no descendants match
-    (matchingDescendants.length === 0 || !matchDeepestOnly) &&
-    predicate(instance)
-  ) {
-    results.push(instance);
+  const isShadowedByDeeperMatch = matchDeepestOnly && matchingDescendants.length > 0;
+  if (includeSelf && !isShadowedByDeeperMatch && predicate(instance)) {
+    return [instance, ...matchingDescendants];
   }
 
-  // Add matching descendants after element to preserve original tree walk order.
-  results.push(...matchingDescendants);
-
-  return results;
+  return matchingDescendants;
 }

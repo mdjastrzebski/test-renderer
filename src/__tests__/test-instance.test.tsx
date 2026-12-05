@@ -125,6 +125,27 @@ test("queryAll should find all elements that match the predicate with matchDeepe
   `);
 });
 
+test("queryAll returns an element before its matching descendants", async () => {
+  const renderer = createRoot();
+  await renderWithAct(
+    renderer,
+    <div id="outer">
+      <div id="middle">
+        <div id="inner" />
+      </div>
+      <div id="sibling" />
+    </div>,
+  );
+
+  const elements = renderer.container.queryAll((element) => element.type === "div");
+  expect(elements.map((element) => String(element.props.id))).toEqual([
+    "outer",
+    "middle",
+    "inner",
+    "sibling",
+  ]);
+});
+
 test("queryAll should not return self by default", async () => {
   const renderer = createRoot();
   await renderWithAct(

@@ -52,39 +52,40 @@ testGateReact19_3("ViewTransition updates content inside startTransition", async
   `);
 });
 
-testGateReact19_3("ViewTransition flushes passive effects", async () => {
-  const effects: string[] = [];
-  let setCount: React.Dispatch<React.SetStateAction<number>> | undefined;
+testGateReact19_3(
+  "ViewTransition completing on a microtask still flushes passive effects",
+  async () => {
+    const effects: string[] = [];
+    let setCount: React.Dispatch<React.SetStateAction<number>> | undefined;
 
-  function App() {
-    const [count, setState] = React.useState(0);
-    setCount = setState;
+    function App() {
+      const [count, setState] = React.useState(0);
+      setCount = setState;
 
-    React.useEffect(() => {
-      effects.push(`effect:${String(count)}`);
-      return () => {
-        effects.push(`cleanup:${String(count)}`);
-      };
-    }, [count]);
+      React.useEffect(() => {
+        effects.push(`effect:${String(count)}`);
+        return () => {
+          effects.push(`cleanup:${String(count)}`);
+        };
+      }, [count]);
 
-    return (
-      <React.ViewTransition name="effects-box">
-        <div>{count}</div>
-      </React.ViewTransition>
-    );
-  }
+      return (
+        <React.ViewTransition name="effects-box">
+          <div>{count}</div>
+        </React.ViewTransition>
+      );
+    }
 
-  const renderer = createRoot();
-  await renderWithAct(renderer, <App />);
+    const renderer = createRoot();
+    await renderWithAct(renderer, <App />);
 
-  await act(() => {
-    React.startTransition(() => setCount?.(1));
-  });
+    await act(() => {
+      React.startTransition(() => setCount?.(1));
+    });
 
-  // The transition completes on a microtask rather than a real animation, but it must still
-  // flush passive effects itself before finishing.
-  expect(effects).toEqual(["effect:0", "cleanup:0", "effect:1"]);
-});
+    expect(effects).toEqual(["effect:0", "cleanup:0", "effect:1"]);
+  },
+);
 
 testGateReact19_3("ViewTransition fires onEnter, onUpdate and onExit", async () => {
   const events: string[] = [];
@@ -183,7 +184,7 @@ testGateReact19_3(
 );
 
 testGateReact19_3(
-  "a synchronous update interrupting a pending transition still converges",
+  "a synchronous update coalesced with a pending transition converges without firing onUpdate",
   async () => {
     let setLabel: React.Dispatch<React.SetStateAction<string>> | undefined;
     const events: string[] = [];
@@ -209,8 +210,6 @@ testGateReact19_3(
 
     await act(() => {
       React.startTransition(() => setLabel?.("B"));
-      // Same state, same tick: React coalesces to "C" before "B" ever commits as its own
-      // transition, so this never reaches `startViewTransition`/`stopViewTransition` at all.
       TestReconciler.flushSyncFromReconciler(() => setLabel?.("C"));
     });
 
@@ -221,7 +220,6 @@ testGateReact19_3(
       </div>
     </>
   `);
-    // "B" is superseded pre-commit, so `onUpdate` firing here would mean it ran anyway.
     expect(events).toEqual([]);
   },
 );
@@ -230,7 +228,6 @@ test("startViewTransition finishes without the callbacks production builds omit"
   const flushPassiveEffects = jest.fn(() => false);
   const reportError = jest.fn();
 
-  // Production builds pass `null` for `blockedCallback` and `finishedAnimation`.
   const transition = viewTransitionHostConfig.startViewTransition(
     null,
     { tag: Tag.Container, parent: null, children: [], isHidden: false, config: {} },
@@ -271,8 +268,6 @@ test("stopViewTransition skips the deferred flushes and still resolves finished"
   );
   viewTransitionHostConfig.addViewTransitionFinishedListener(transition, listener);
 
-  // React stops a transition synchronously, before the microtask that would complete it, and
-  // flushes the commit itself.
   viewTransitionHostConfig.stopViewTransition(transition);
   await transition.finished;
   await Promise.resolve();

@@ -30,13 +30,11 @@ export function instanceToJson(instance: Instance): JsonElement | null {
     return null;
   }
 
-  // We don't include the `children` prop in JSON.
-  // Instead, we will include the actual rendered children.
-  const { children: _children, ...restProps } = instance.props;
+  const { children: _childrenProp, ...propsWithoutChildren } = instance.props;
 
   return {
     type: instance.type,
-    props: restProps,
+    props: propsWithoutChildren,
     children: childrenToJson(instance.children),
     $$typeof: Symbol.for("react.test.json"),
   };
