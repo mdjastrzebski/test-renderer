@@ -56,7 +56,7 @@ export const coreHostConfig = {
       props,
       propsBeforeHiding: null,
       isHidden: false,
-      isRemoved: false,
+      isDeleted: false,
       children: [],
       parent: null,
       root: hostContext.root,

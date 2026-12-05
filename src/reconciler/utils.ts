@@ -121,7 +121,7 @@ export function removeChildFromParent(
   }
 
   if (child.tag === Tag.Instance) {
-    child.isRemoved = true;
+    child.isDeleted = true;
   }
   child.parent = null;
 }
