@@ -16,3 +16,16 @@ export function formatComponentList(names: string[]): string {
 
   return `${allButLast.map((name) => `<${name}>`).join(", ")}, or <${last}>`;
 }
+
+/** Describes a value of the wrong kind for an error message, for example "a string". */
+export function describeValue(value: unknown): string {
+  if (value === null) {
+    return "null";
+  }
+
+  if (typeof value === "object") {
+    return `an object (${Object.prototype.toString.call(value)})`;
+  }
+
+  return `a ${typeof value}`;
+}

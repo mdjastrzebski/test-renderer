@@ -166,3 +166,18 @@ test("queryAll should return self if 'includeSelf' is true", async () => {
   expect(elements[1].type).toBe("div");
   expect(elements[2].type).toBe("span");
 });
+
+test("root container props and JSON props are fresh empty objects", async () => {
+  const renderer = createRoot();
+  await renderWithAct(renderer, <div />);
+
+  const props = renderer.container.props;
+  props.leaked = true;
+  expect(renderer.container.props).toEqual({});
+  expect(renderer.container.props).not.toBe(props);
+
+  const json = renderer.container.toJSON()!;
+  json.props.leaked = true;
+  expect(renderer.container.toJSON()!.props).toEqual({});
+  expect(renderer.container.props).toEqual({});
+});

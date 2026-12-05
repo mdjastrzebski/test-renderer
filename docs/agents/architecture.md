@@ -2,10 +2,28 @@
 
 Key files:
 
-- `src/index.ts` is the public entry point and exports `createRoot`.
+- `src/index.ts` is the public entry point and exports `createRoot` and the other public APIs.
 - `src/renderer.ts` creates renderer roots and coordinates public rendering APIs.
 - `src/reconciler/` defines the `react-reconciler` host config, split into functional slices.
-- `src/test-instance.ts` defines `TestInstance`, the main wrapper around rendered host nodes.
+- `src/test-instance.ts` defines `TestInstance`, the main wrapper around rendered host nodes: host
+  elements, the root container and native containers.
+- `src/portal.ts` defines `createPortal`. It accepts only native containers for now, and hands
+  React the native container itself as the portal's `containerInfo`, so the container methods in
+  `mutation.ts` treat a portal like the root container. `getRootHostContext` in `core.ts` records
+  the root being rendered, binds a native container with no root yet to it, and rejects a portal
+  into another root's container. Portal children's `parent` is the container (the host tree), not
+  the component that rendered the portal.
+- `src/container.ts` defines the native container API: `createContainer`, `attachContainer` and
+  `detachContainer`, with argument resolution and the parent and index checks. A native container
+  is a `Container` like the root container, but it has no root until it's first attached or
+  rendered into (`bindContainerToRoot`, called from `attachContainer` and `getRootHostContext`).
+  The tree operations (`attachContainerToParent`, `detachContainerFromParent`) and the registries
+  (`unmountedRoots`, `deletedInstances`, attached containers per root, detached by
+  `markRootUnmounted` from `root.unmount()`) live in `reconciler/utils.ts`. Attached containers come
+  after the parent's own React children, and they don't nest, so a native container holds only
+  portal children.
+- `src/flush-sync.ts` defines `flushSync` on top of the reconciler's `flushSyncFromReconciler`,
+  logging the same error as `react-dom` when it's called during a render or commit.
 - `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format.
 - `src/query-all.ts` contains tree traversal helpers used for querying.
 - `src/performance.ts` contains optional performance instrumentation.
@@ -18,10 +36,13 @@ fails typecheck; a method missing across all slices is caught where `index.ts` a
 object to `TestHostConfig`.
 
 - `types.ts` holds every host type, including `TestHostConfig` (the `@types/react-reconciler` config).
-  See [Reconciler Types](./reconciler-types.md) for known gaps and casts.
+  React's container type is `Container`: the root container, or the native container a portal
+  renders into. See [Reconciler Types](./reconciler-types.md) for known gaps and casts.
 - `utils.ts` holds the low-level tree helpers (`appendChildToParent`, `insertBeforeChild`,
   `removeChildFromParent`, `formatInstanceType`) and `nodeToInstanceMap`, the public-node registry
-  used by `core.ts`.
+  used by `core.ts`. It also keeps the child order of a parent (own React children, then attached
+  native containers), the native container operations, and the registries
+  of unmounted roots and deleted instances.
 - `core.ts` covers renderer flags, commit lifecycle hooks, node/scope lookups, and the render-phase
   methods for instance creation, host context and public instances.
 - `mutation.ts` covers commit-phase tree mutations, updates and hiding/unhiding.

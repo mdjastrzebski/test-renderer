@@ -14,7 +14,21 @@ import type {
   TextInstance,
   Type,
 } from "./types";
-import { appendChildToParent, formatInstanceType, nodeToInstanceMap } from "./utils";
+import {
+  appendChildToParent,
+  bindContainerToRoot,
+  deletedInstances,
+  formatInstanceType,
+  getRootContainer,
+  isRootContainer,
+  nodeToInstanceMap,
+} from "./utils";
+
+/**
+ * The root React is rendering now, recorded when it reads the root host context. A portal whose
+ * target belongs to another root is rejected when React enters it.
+ */
+let renderingRootContainer: Container | null = null;
 
 /**
  * Renderer-wide host config: feature flags, commit lifecycle hooks, node/scope lookups, and the
@@ -80,7 +94,7 @@ export const coreHostConfig = {
     rootContainer: Container,
     _hostContext: HostContext,
     internalHandle: Fiber,
-  ) {
+  ): Instance {
     mark("reconciler/createInstance", { type });
 
     return {
@@ -91,7 +105,7 @@ export const coreHostConfig = {
       isHidden: false,
       children: [],
       parent: null,
-      rootContainer,
+      rootContainer: getRootContainer(rootContainer),
       unstable_fiber: internalHandle,
     };
   },
@@ -104,12 +118,13 @@ export const coreHostConfig = {
    */
   createTextInstance(
     text: string,
-    rootContainer: Container,
+    hostContainer: Container,
     hostContext: HostContext,
     _internalHandle: Fiber,
   ): TextInstance {
     mark("reconciler/createTextInstance", { text });
 
+    const rootContainer = getRootContainer(hostContainer);
     if (rootContainer.config.textComponentTypes && !hostContext.isInsideText) {
       const componentTypes =
         rootContainer.config.publicTextComponentTypes ?? rootContainer.config.textComponentTypes;
@@ -208,13 +223,29 @@ export const coreHostConfig = {
    * for the explanation of host context.
    *
    * This method happens **in the render phase**. Do not mutate the tree from it.
+   *
+   * React calls it for the root when a render starts and for each portal it enters, so this is
+   * where a native container a portal renders into joins the rendering root if it has no root yet,
+   * and a portal into another root's container is rejected. Only that metadata changes here, not
+   * the tree.
    */
-  getRootHostContext(rootContainer: Container): HostContext {
+  getRootHostContext(container: Container): HostContext {
     mark("reconciler/getRootHostContext");
+
+    if (isRootContainer(container)) {
+      renderingRootContainer = container;
+    } else if (renderingRootContainer !== null) {
+      bindContainerToRoot(container, renderingRootContainer);
+      if (getRootContainer(container) !== renderingRootContainer) {
+        throw new Error(
+          "createPortal(...): the target belongs to a different root. Portal into a native container of the root rendering the portal.",
+        );
+      }
+    }
 
     return {
       type: "ROOT",
-      config: rootContainer.config,
+      config: getRootContainer(container).config,
       isInsideText: false,
     };
   },
@@ -303,6 +334,9 @@ export const coreHostConfig = {
    * #### `preparePortalMount(containerInfo)`
    *
    * This method is called for a container that's used as a portal target. Usually you can leave it empty.
+   *
+   * Nothing to prepare: `appendChildToContainer` and friends place portal children into the native
+   * container.
    */
   preparePortalMount(_containerInfo: Container): void {
     mark("reconciler/preparePortalMount");
@@ -339,7 +373,9 @@ export const coreHostConfig = {
     return nodeToInstanceMap.get(scopeInstance) ?? null;
   },
 
-  detachDeletedInstance(_node: Instance): void {
+  detachDeletedInstance(node: Instance): void {
     mark("reconciler/detachDeletedInstance");
+
+    deletedInstances.add(node);
   },
 } satisfies Partial<TestHostConfig>;

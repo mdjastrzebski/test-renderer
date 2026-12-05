@@ -1,10 +1,10 @@
 import { isValidElement, type ReactElement } from "react";
 import { ConcurrentRoot } from "react-reconciler/constants.js";
 
-import { Tag } from "./constants";
 import { measureEnd, measureStart } from "./performance";
 import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
+import { createRootContainer, markRootUnmounted } from "./reconciler/utils";
 import { TestInstance } from "./test-instance";
 
 // Refs:
@@ -84,7 +84,7 @@ export type Root = {
   render: (element: ReactElement) => void;
   /** Unmount the root and clean up. Must be called within act(). */
   unmount: () => void;
-  /** The root container element. */
+  /** The root container: the view React renders into. */
   container: TestInstance;
 };
 
@@ -97,18 +97,12 @@ export type Root = {
 export function createRoot(options?: RootOptions): Root {
   measureStart("createRoot");
 
-  let container: Container | null = {
-    tag: Tag.Container,
-    parent: null,
-    children: [],
-    isHidden: false,
-    config: {
-      textComponentTypes: options?.textComponentTypes,
-      publicTextComponentTypes: options?.publicTextComponentTypes,
-      transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
-      createRefValue: options?.createRefValue,
-    },
-  };
+  let container: Container | null = createRootContainer({
+    textComponentTypes: options?.textComponentTypes,
+    publicTextComponentTypes: options?.publicTextComponentTypes,
+    transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
+    createRefValue: options?.createRefValue,
+  });
 
   // `createContainer` returns an `OpaqueRoot`, which @types/react-reconciler types as `any`.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
@@ -156,6 +150,7 @@ export function createRoot(options?: RootOptions): Root {
       measureEnd("unmount");
     }
 
+    markRootUnmounted(container);
     containerFiber = null;
     container = null;
   };

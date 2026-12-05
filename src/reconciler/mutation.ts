@@ -4,6 +4,7 @@ import { mark } from "../performance";
 import type { Container, Instance, Props, TestHostConfig, TextInstance, Type } from "./types";
 import {
   appendChildToParent,
+  clearOwnChildren,
   formatInstanceType,
   insertBeforeChild,
   removeChildFromParent,
@@ -80,6 +81,8 @@ export const mutationHostConfig = {
    * Same as `appendChild`, but for when a node is attached to the root container. This is useful if attaching
    * to the root has a slightly different implementation, or if the root container nodes are of a different
    * type than the rest of the tree.
+   *
+   * For a portal, `container` is the native container it renders into.
    */
   appendChildToContainer(container: Container, child: Instance | TextInstance): void {
     if (globalThis.TEST_RENDERER_ENABLE_PROFILING) {
@@ -133,6 +136,7 @@ export const mutationHostConfig = {
         beforeChildType: formatInstanceType(beforeChild),
       });
     }
+
     insertBeforeChild(container, child, beforeChild);
   },
 
@@ -321,14 +325,13 @@ export const mutationHostConfig = {
    * #### `clearContainer(container)`
    *
    * This method should mutate the `container` root node and remove all children from it.
+   *
+   * React only calls it for the root container. Attached native containers are kept: test code
+   * attached them, not React.
    */
   clearContainer(container: Container): void {
     mark("reconciler/clearContainer");
 
-    container.children.forEach((child) => {
-      child.parent = null;
-    });
-
-    container.children.splice(0);
+    clearOwnChildren(container);
   },
 } satisfies Partial<TestHostConfig>;
