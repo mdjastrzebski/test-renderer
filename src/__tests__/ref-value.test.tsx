@@ -15,7 +15,7 @@ import {
 import type { Fiber } from "react-reconciler";
 
 import { coreHostConfig } from "../reconciler/core";
-import { createRootContainer } from "../reconciler/utils";
+import { createInternalRoot } from "../reconciler/utils";
 import { createRoot } from "../renderer";
 import type { TestInstance } from "../test-instance";
 import { testGateReact19_3 } from "../test-utils/react-version";
@@ -248,10 +248,10 @@ test("createRefValue is not called for text nodes or the container", async () =>
   expect(root.container.refValue).toBeNull();
   expect(createRefValue).not.toHaveBeenCalled();
 
-  const container = createRootContainer({ createRefValue });
+  const internalRoot = createInternalRoot({ createRefValue });
   const textInstance = coreHostConfig.createTextInstance(
     "hello",
-    container,
+    internalRoot.container,
     { type: "ROOT", config: {}, isInsideText: false },
     {} as Fiber,
   );
@@ -396,13 +396,13 @@ test("a component with a native-style ref can use the ref value from its ref cal
 
 test("the ref value is registered so React can resolve it back to the host instance", () => {
   const value = new FakeNativeView();
-  const container = createRootContainer({ createRefValue: () => value });
+  const internalRoot = createInternalRoot({ createRefValue: () => value });
   const fiber = {} as Fiber;
   const instance = coreHostConfig.createInstance(
     "div",
     {},
-    container,
-    { type: "ROOT", config: container.config, isInsideText: false },
+    internalRoot.container,
+    { type: "ROOT", config: internalRoot.config, isInsideText: false },
     fiber,
   );
 

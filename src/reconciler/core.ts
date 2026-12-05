@@ -8,6 +8,7 @@ import type {
   Container,
   HostContext,
   Instance,
+  InternalRoot,
   Props,
   PublicInstance,
   TestHostConfig,
@@ -19,12 +20,12 @@ import {
   bindContainerToRoot,
   deletedInstances,
   formatInstanceType,
-  getRootContainer,
+  getRoot,
   isRootContainer,
   nodeToInstanceMap,
 } from "./utils";
 
-let renderingRootContainer: Container | null = null;
+let renderingRoot: InternalRoot | null = null;
 
 const injectIntoDevToolsOnlyFields = {
   rendererPackageName: "test-renderer",
@@ -44,7 +45,7 @@ export const coreHostConfig = {
   createInstance(
     type: Type,
     props: Props,
-    rootContainer: Container,
+    hostContainer: Container,
     _hostContext: HostContext,
     internalHandle: Fiber,
   ): Instance {
@@ -58,7 +59,7 @@ export const coreHostConfig = {
       isHidden: false,
       children: [],
       parent: null,
-      rootContainer: getRootContainer(rootContainer),
+      root: getRoot(hostContainer),
       unstable_fiber: internalHandle,
     };
   },
@@ -71,10 +72,9 @@ export const coreHostConfig = {
   ): TextInstance {
     mark("reconciler/createTextInstance", { text });
 
-    const rootContainer = getRootContainer(hostContainer);
-    if (rootContainer.config.textComponentTypes && !hostContext.isInsideText) {
-      const componentTypes =
-        rootContainer.config.publicTextComponentTypes ?? rootContainer.config.textComponentTypes;
+    const root = getRoot(hostContainer);
+    if (root.config.textComponentTypes && !hostContext.isInsideText) {
+      const componentTypes = root.config.publicTextComponentTypes ?? root.config.textComponentTypes;
 
       throw new Error(
         `Invariant Violation: Text strings must be rendered within a ${formatComponentList(
@@ -89,7 +89,7 @@ export const coreHostConfig = {
       tag: Tag.Text,
       text,
       parent: null,
-      rootContainer,
+      root,
       isHidden: false,
     };
   },
@@ -126,10 +126,10 @@ export const coreHostConfig = {
     mark("reconciler/getRootHostContext");
 
     if (isRootContainer(container)) {
-      renderingRootContainer = container;
-    } else if (renderingRootContainer !== null) {
-      bindContainerToRoot(container, renderingRootContainer);
-      if (getRootContainer(container) !== renderingRootContainer) {
+      renderingRoot = getRoot(container);
+    } else if (renderingRoot !== null) {
+      bindContainerToRoot(container, renderingRoot);
+      if (getRoot(container) !== renderingRoot) {
         throw new Error(
           "createPortal(...): the target belongs to a different root. Portal into a native container of the root rendering the portal.",
         );
@@ -138,7 +138,7 @@ export const coreHostConfig = {
 
     return {
       type: "ROOT",
-      config: getRootContainer(container).config,
+      config: getRoot(container).config,
       isInsideText: false,
     };
   },

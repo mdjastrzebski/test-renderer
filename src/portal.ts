@@ -3,7 +3,7 @@ import type { ReactNode, ReactPortal } from "react";
 import { Tag } from "./constants";
 import type { Container } from "./reconciler";
 import { TestReconciler } from "./reconciler";
-import { isNativeContainer, isRootContainer, unmountedRoots } from "./reconciler/utils";
+import { isNativeContainer, isRootContainer } from "./reconciler/utils";
 import type { TestInstance } from "./test-instance";
 import { resolveHostNode } from "./test-instance";
 import { describeValue } from "./utils";
@@ -29,8 +29,7 @@ export function createPortal(
   key?: string | null,
 ): ReactPortal {
   const container = resolvePortalTarget(target);
-  const rootContainer = container.rootContainer;
-  if (rootContainer !== null && unmountedRoots.has(rootContainer)) {
+  if (container.root?.isUnmounted) {
     throw new Error("createPortal(...): the target belongs to a root that has been unmounted.");
   }
 

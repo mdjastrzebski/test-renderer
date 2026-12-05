@@ -28,7 +28,7 @@ export function containerToJson(container: Container): JsonElement {
 }
 
 export function instanceToJson(instance: Instance): JsonElement | null {
-  const shouldExcludeHidden = instance.rootContainer.config.transformHiddenInstanceProps == null;
+  const shouldExcludeHidden = instance.root.config.transformHiddenInstanceProps == null;
   if (instance.isHidden && shouldExcludeHidden) {
     return null;
   }
@@ -44,7 +44,7 @@ export function instanceToJson(instance: Instance): JsonElement | null {
 }
 
 export function textInstanceToJson(instance: TextInstance): string | null {
-  const shouldExcludeHidden = instance.rootContainer.config.transformHiddenInstanceProps == null;
+  const shouldExcludeHidden = instance.root.config.transformHiddenInstanceProps == null;
   if (instance.isHidden && shouldExcludeHidden) {
     return null;
   }

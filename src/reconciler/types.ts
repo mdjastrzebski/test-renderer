@@ -18,15 +18,21 @@ export type ReconcilerConfig = {
   createRefValue?: CreateRefValue;
 };
 
+export type InternalRoot = {
+  container: Container;
+  config: ReconcilerConfig;
+  isUnmounted: boolean;
+  attachedContainers: Set<Container>;
+};
+
 export type Container = {
   tag: typeof Tag.Container;
   type: string;
   props: Props;
   parent: Container | Instance | null;
   children: HostNode[];
-  rootContainer: Container | null;
+  root: InternalRoot | null;
   isHidden: false;
-  config: ReconcilerConfig;
 };
 
 export type HostNode = Instance | TextInstance | Container;
@@ -38,7 +44,7 @@ export type Instance = {
   propsBeforeHiding: Props | null;
   children: HostNode[];
   parent: Container | Instance | null;
-  rootContainer: Container;
+  root: InternalRoot;
   isHidden: boolean;
   unstable_fiber: Fiber;
 };
@@ -49,7 +55,7 @@ export type TextInstance = {
   tag: typeof Tag.Text;
   text: string;
   parent: Container | Instance | null;
-  rootContainer: Container;
+  root: InternalRoot;
   isHidden: boolean;
 };
 

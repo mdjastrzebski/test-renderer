@@ -64,7 +64,7 @@ export class TestInstance {
    */
   get children(): TestNode[] {
     const shouldExcludeHiddenChildren =
-      this.instance.rootContainer?.config.transformHiddenInstanceProps == null;
+      this.instance.root?.config.transformHiddenInstanceProps == null;
 
     return this.instance.children
       .filter((child) => !child.isHidden || !shouldExcludeHiddenChildren)
@@ -139,7 +139,7 @@ export class TestInstance {
     let created: unknown;
     refValuesBeingCreated.add(instance);
     try {
-      created = instance.rootContainer.config.createRefValue?.(testInstance);
+      created = instance.root.config.createRefValue?.(testInstance);
     } finally {
       refValuesBeingCreated.delete(instance);
     }

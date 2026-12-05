@@ -1,27 +1,35 @@
 import { CONTAINER_TYPE, Tag } from "../constants";
-import type { Container, HostNode, Instance, ReconcilerConfig, TextInstance } from "./types";
+import type {
+  Container,
+  HostNode,
+  Instance,
+  InternalRoot,
+  ReconcilerConfig,
+  TextInstance,
+} from "./types";
 
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
 
-export const unmountedRoots = new WeakSet<Container>();
-
 export const deletedInstances = new WeakSet<Instance>();
 
-const attachedContainers = new WeakMap<Container, Set<Container>>();
-
-export function createRootContainer(config: ReconcilerConfig): Container {
+export function createInternalRoot(config: ReconcilerConfig): InternalRoot {
   const container: Container = {
     tag: Tag.Container,
     type: CONTAINER_TYPE,
     props: {},
     parent: null,
     children: [],
-    rootContainer: null,
+    root: null,
     isHidden: false,
-    config,
   };
-  container.rootContainer = container;
-  return container;
+  const root: InternalRoot = {
+    container,
+    config,
+    isUnmounted: false,
+    attachedContainers: new Set(),
+  };
+  container.root = root;
+  return root;
 }
 
 export function createNativeContainer(type: string, props: Record<string, unknown>): Container {
@@ -31,41 +39,39 @@ export function createNativeContainer(type: string, props: Record<string, unknow
     props,
     parent: null,
     children: [],
-    rootContainer: null,
+    root: null,
     isHidden: false,
-    config: {},
   };
 }
 
 export function isRootContainer(node: HostNode | undefined): node is Container {
-  return node?.tag === Tag.Container && node.rootContainer === node;
+  return node?.tag === Tag.Container && node.root?.container === node;
 }
 
 export function isNativeContainer(node: HostNode | undefined): node is Container {
-  return node?.tag === Tag.Container && node.rootContainer !== node;
+  return node?.tag === Tag.Container && node.root?.container !== node;
 }
 
-export function bindContainerToRoot(container: Container, rootContainer: Container): void {
-  if (container.rootContainer === null) {
-    container.rootContainer = rootContainer;
-    container.config = rootContainer.config;
+export function bindContainerToRoot(container: Container, root: InternalRoot): void {
+  if (container.root === null) {
+    container.root = root;
   }
 }
 
-export function markRootUnmounted(rootContainer: Container): void {
-  unmountedRoots.add(rootContainer);
-  for (const container of [...(attachedContainers.get(rootContainer) ?? [])]) {
+export function markRootUnmounted(root: InternalRoot): void {
+  root.isUnmounted = true;
+  for (const container of [...root.attachedContainers]) {
     detachContainerFromParent(container);
   }
 }
 
-export function getRootContainer(node: Container | Instance): Container {
-  const rootContainer = node.rootContainer;
-  if (rootContainer === null) {
+export function getRoot(node: Container | Instance): InternalRoot {
+  const root = node.root;
+  if (root === null) {
     throw new Error("Internal error: the node has no root yet.");
   }
 
-  return rootContainer;
+  return root;
 }
 
 export function appendChildToParent(
@@ -153,13 +159,7 @@ export function attachContainerToParent(
   children.splice(index === undefined ? children.length : start + index, 0, container);
   container.parent = parent;
 
-  const rootContainer = getRootContainer(container);
-  let attached = attachedContainers.get(rootContainer);
-  if (attached === undefined) {
-    attached = new Set();
-    attachedContainers.set(rootContainer, attached);
-  }
-  attached.add(container);
+  getRoot(container).attachedContainers.add(container);
 }
 
 export function detachContainerFromParent(container: Container): void {
@@ -174,9 +174,7 @@ export function detachContainerFromParent(container: Container): void {
   }
 
   container.parent = null;
-  if (container.rootContainer !== null) {
-    attachedContainers.get(container.rootContainer)?.delete(container);
-  }
+  container.root?.attachedContainers.delete(container);
 }
 
 function markDeleted(node: Instance | TextInstance): void {

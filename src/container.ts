@@ -7,9 +7,8 @@ import {
   deletedInstances,
   detachContainerFromParent,
   getAttachedContainers,
-  getRootContainer,
+  getRoot,
   isNativeContainer,
-  unmountedRoots,
 } from "./reconciler/utils";
 import { resolveHostNode, TestInstance } from "./test-instance";
 import { describeValue } from "./utils";
@@ -48,14 +47,14 @@ export function attachContainer(
   index?: number,
 ): void {
   const containerNode = resolveNativeContainer(container, "attachContainer(...)");
-  if (containerNode.rootContainer !== null && unmountedRoots.has(containerNode.rootContainer)) {
+  if (containerNode.root?.isUnmounted) {
     throw new Error("attachContainer(...): the container's root has been unmounted.");
   }
 
   const parentNode = resolveAttachParent(parent);
   assertValidParent(containerNode, parentNode);
   assertValidIndex(containerNode, parentNode, index);
-  bindContainerToRoot(containerNode, getRootContainer(parentNode));
+  bindContainerToRoot(containerNode, getRoot(parentNode));
   attachContainerToParent(containerNode, parentNode, index);
 }
 
@@ -111,12 +110,12 @@ function resolveAttachParent(parent: unknown): Container | Instance {
 }
 
 function assertValidParent(container: Container, parentNode: Container | Instance): void {
-  const parentRoot = getRootContainer(parentNode);
-  if (container.rootContainer !== null && parentRoot !== container.rootContainer) {
+  const parentRoot = getRoot(parentNode);
+  if (container.root !== null && parentRoot !== container.root) {
     throw new Error("attachContainer(...): parent belongs to a different root.");
   }
 
-  if (unmountedRoots.has(parentRoot)) {
+  if (parentRoot.isUnmounted) {
     throw new Error("attachContainer(...): the parent's root has been unmounted.");
   }
 

@@ -109,9 +109,9 @@ export const mutationHostConfig = {
     mark("reconciler/commitUpdate", { type });
 
     instance.type = type;
-    if (instance.isHidden && instance.rootContainer.config.transformHiddenInstanceProps != null) {
+    if (instance.isHidden && instance.root.config.transformHiddenInstanceProps != null) {
       instance.propsBeforeHiding = nextProps;
-      instance.props = instance.rootContainer.config.transformHiddenInstanceProps({
+      instance.props = instance.root.config.transformHiddenInstanceProps({
         props: nextProps,
         type: instance.type,
       });
@@ -132,7 +132,7 @@ export const mutationHostConfig = {
     instance.isHidden = true;
     instance.propsBeforeHiding = instance.props;
 
-    const transformHiddenInstanceProps = instance.rootContainer.config.transformHiddenInstanceProps;
+    const transformHiddenInstanceProps = instance.root.config.transformHiddenInstanceProps;
     if (transformHiddenInstanceProps) {
       const { props, type } = instance;
       instance.props = transformHiddenInstanceProps({ props, type });
@@ -150,7 +150,7 @@ export const mutationHostConfig = {
 
     instance.isHidden = false;
 
-    const transformHiddenInstanceProps = instance.rootContainer.config.transformHiddenInstanceProps;
+    const transformHiddenInstanceProps = instance.root.config.transformHiddenInstanceProps;
     if (transformHiddenInstanceProps && instance.propsBeforeHiding) {
       instance.props = instance.propsBeforeHiding;
       instance.propsBeforeHiding = null;

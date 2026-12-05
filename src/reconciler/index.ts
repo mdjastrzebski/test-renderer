@@ -26,6 +26,7 @@ export type {
   CreateRefValue,
   HostNode,
   Instance,
+  InternalRoot,
   Props,
   TextInstance,
   TransformHiddenInstanceProps,
