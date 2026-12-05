@@ -1,24 +1,12 @@
 import type { Fiber } from "react-reconciler";
 
-import { Tag } from "../constants";
 import { mark } from "../performance";
-import type {
-  Container,
-  HostContainer,
-  Instance,
-  Props,
-  TestHostConfig,
-  TextInstance,
-  Type,
-} from "./types";
+import type { Container, Instance, Props, TestHostConfig, TextInstance, Type } from "./types";
 import {
   appendChildToParent,
-  appendPortalChildToParent,
   clearOwnChildren,
   formatInstanceType,
-  getContainerTarget,
   insertBeforeChild,
-  insertPortalChildBefore,
   removeChildFromParent,
 } from "./utils";
 
@@ -38,18 +26,14 @@ export const mutationHostConfig = {
     appendChildToParent(parentInstance, child);
   },
 
-  appendChildToContainer(container: HostContainer, child: Instance | TextInstance): void {
+  appendChildToContainer(container: Container, child: Instance | TextInstance): void {
     if (globalThis.TEST_RENDERER_ENABLE_PROFILING) {
       mark("reconciler/appendChildToContainer", {
         childType: formatInstanceType(child),
       });
     }
 
-    if (container.tag === Tag.PortalContainer) {
-      appendPortalChildToParent(container.target, child);
-    } else {
-      appendChildToParent(container, child);
-    }
+    appendChildToParent(container, child);
   },
 
   insertBefore(
@@ -68,7 +52,7 @@ export const mutationHostConfig = {
   },
 
   insertInContainerBefore(
-    container: HostContainer,
+    container: Container,
     child: Instance | TextInstance,
     beforeChild: Instance | TextInstance,
   ): void {
@@ -79,11 +63,7 @@ export const mutationHostConfig = {
       });
     }
 
-    if (container.tag === Tag.PortalContainer) {
-      insertPortalChildBefore(container.target, child, beforeChild);
-    } else {
-      insertBeforeChild(container, child, beforeChild);
-    }
+    insertBeforeChild(container, child, beforeChild);
   },
 
   removeChild(parentInstance: Instance, child: Instance | TextInstance): void {
@@ -96,13 +76,13 @@ export const mutationHostConfig = {
     removeChildFromParent(parentInstance, child);
   },
 
-  removeChildFromContainer(container: HostContainer, child: Instance | TextInstance): void {
+  removeChildFromContainer(container: Container, child: Instance | TextInstance): void {
     if (globalThis.TEST_RENDERER_ENABLE_PROFILING) {
       mark("reconciler/removeChildFromContainer", {
         childType: formatInstanceType(child),
       });
     }
-    removeChildFromParent(getContainerTarget(container), child);
+    removeChildFromParent(container, child);
   },
 
   resetTextContent(instance: Instance): void {

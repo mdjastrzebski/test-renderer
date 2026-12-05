@@ -46,45 +46,41 @@ const root = createRoot({
 ## `createPortal(children, target, key?)`
 
 ```ts
-function createPortal(
-  children: ReactNode,
-  target: TestInstance | object,
-  key?: string | null,
-): ReactPortal;
+function createPortal(children: ReactNode, target: TestInstance, key?: string | null): ReactPortal;
 ```
 
-Renders `children` into `target` instead of into the portal's position in the tree, like `createPortal` from `react-dom`. Use it to test components that portal content into host elements, for example a list that renders each row into a cell of a native list.
+Renders `children` into `target` instead of into the portal's position in the tree, like `createPortal` from `react-dom`. Use it to test components that portal content into native views, for example a list that renders each row into a cell of a native list.
 
-`target` is one of:
-
-- a host element's `TestInstance`, for example one a ref received or a query found
-- `root.container`
-- a [native container](#createcontainertype-props-attachcontainer-detachcontainer) that `createContainer` returned
-- the value a ref to a host element received from [`createRefValue`](#createrefvalue)
-
-The target must belong to the root that renders the portal.
+For now, `target` must be a [native container](#createcontainertype-props-attachcontainer-detachcontainer) that `createContainer` returned. Host elements, their ref values and `root.container` are rejected: to render into one of them, attach a native container to it with `attachContainer` and portal into the container. The container must not have joined another root than the one that renders the portal.
 
 ```tsx
+const cell = createContainer("Cell");
+
 function List({ rows }: { rows: string[] }) {
-  const [cell, setCell] = useState<TestInstance | null>(null);
   return (
     <>
-      <View ref={setCell} />
-      {cell &&
-        createPortal(
-          rows.map((id) => <Row key={id} id={id} />),
-          cell,
-        )}
+      <View />
+      {createPortal(
+        rows.map((id) => <Row key={id} id={id} />),
+        cell,
+      )}
     </>
   );
 }
+
+await act(() => {
+  root.render(<List rows={["a", "b"]} />);
+});
+const [view] = root.container.queryAll((node) => node.type === "View");
+attachContainer(cell, view);
+// <View><Cell><Row a /><Row b /></Cell></View>
 ```
 
 **Tree.** Host elements a portal renders become children of `target`, and their `parent` is `target`. `root.container.queryAll(...)`, `toJSON()` and walking up through `parent` include them, with no extra options.
 
 **`parent` follows the host tree, not the React tree.** A row rendered into a cell has `parent === cell`, as on a device, where the cell is the row's real superview and hit testing and visibility follow it. React context, state and effects follow the React tree, as in `react-dom`; use `unstable_fiber` if you need the React tree. This differs from React DOM's synthetic events, which bubble through the React tree: a testing library that bubbles events by walking `parent` bubbles from portal content to `target`, not to the component that rendered the portal.
 
-**Order.** The target's own React children come first, then portal children. Inside one portal, React's order applies. Several portals into one target appear in the order they mounted. Portal children are not grouped per portal: a child a portal adds after another portal into the same target mounted goes to the end of the target, as in React DOM. Changing the target's own children never moves portal children, and the other way round.
+**Order.** A native container holds only portal children. Inside one portal, React's order applies. Several portals into one container appear in the order they mounted. Portal children are not grouped per portal: a child a portal adds after another portal into the same container mounted goes to the end of the container, as in React DOM.
 
 **React semantics** match `react-dom` portals: context comes from the portal's position in the React tree; state, effects and refs work normally; updates change the target's children in place; changing the portal's `key` remounts its content.
 
@@ -92,9 +88,9 @@ function List({ rows }: { rows: string[] }) {
 
 **Suspense.** When a Suspense boundary hides the component that rendered a portal, the portal content is hidden too, the same way React DOM hides it: it stays in `target`'s children but is left out of `children` and `toJSON()` (or gets transformed props with `transformHiddenInstanceProps`).
 
-**Lifecycle.** Removing a portal, or the component that renders it, removes its children from `target` and clears their `parent`. `root.unmount()` removes everything the root's portals added. If `target` unmounts while a portal into it stays mounted, nothing throws: the portal children stay attached to `target`, which is no longer in the tree, until the portal unmounts.
+**Lifecycle.** Removing a portal, or the component that renders it, removes its children from `target` and clears their `parent`. `root.unmount()` removes everything the root's portals added. If `target` is detached, or the element it is attached to unmounts, while a portal into it stays mounted, nothing throws: the portal children stay in `target`, which is no longer in the tree, until the portal unmounts.
 
-**Errors.** `createPortal` throws a `TypeError` when `target` is not a `TestInstance` or a ref value of an element, and an `Error` when it belongs to a root that has been unmounted. A target from another root is rejected when React renders the portal; the error fails the render, like any render error.
+**Errors.** `createPortal` throws a `TypeError` when `target` is not a native container (for example an element, an element's ref value or `root.container`), and an `Error` when it belongs to a root that has been unmounted. A target from another root is rejected when React renders the portal; the error fails the render, like any render error.
 
 ## `createContainer(type, props?)`, `attachContainer`, `detachContainer`
 
@@ -143,7 +139,7 @@ attachContainer(cells.get("a")!, list);
 
 To give the component under test a native-looking object for a container, keep that object next to the container in the test and map it yourself.
 
-**Order.** A parent's `children` lists its own React children first, then its attached containers in the order `attachContainer` set, then portal children. React updates to the parent's own children never move containers, and the container functions never move React or portal children.
+**Order.** A parent's `children` lists its own React children first, then its attached containers in the order `attachContainer` set. React updates to the parent's own children never move containers, and the container functions never move React children.
 
 **Tree.** A detached container is the root of its own tree, like `root.container`: its `parent` is `null`, so its content isn't reachable from `root.container`, and walking up from it never reaches `root.container`. Testing libraries that check whether an element is on screen by walking up to `root.container` treat it as off screen.
 
@@ -156,13 +152,13 @@ root.container
       └─ Row  (portal)
 ```
 
-**Portals.** Portals into a container follow the same rules as portals into an element: context and state follow the portal's position in the React tree, and several portals into one container appear in the order they mounted.
+**Portals.** Context and state of content portaled into a container follow the portal's position in the React tree, and several portals into one container appear in the order they mounted.
 
 **Suspense.** When Suspense hides an ancestor element, the ancestor and its subtree, containers included, are left out of `children` and `toJSON()` as usual. With `transformHiddenInstanceProps`, the hidden elements get transformed props, but containers keep their props: they are not React instances, so React never hides them.
 
 **Lifecycle.**
 
-- When React removes the element a container is attached to, the container stays attached to it, like portal children of an unmounted target, so it is no longer reachable. Nothing throws.
+- When React removes the element a container is attached to, the container stays attached to it, so it is no longer reachable. Nothing throws.
 - Detaching a container while a portal into it is mounted keeps the portal content mounted (state and effects included) but unreachable, until the portal unmounts. Attaching it again brings the content back.
 - `root.unmount()` detaches every container that joined the root. React runs effect cleanups after that, so a cleanup that calls `detachContainer` finds the container already detached, and nothing happens. After unmount, `attachContainer` and `createPortal` into those containers throw. The container stays readable.
 
@@ -177,7 +173,7 @@ root.container
 - `RangeError` from `attachContainer` when `index` is not an integer between 0 and the number of the parent's containers (not counting this one);
 - `Error` from `attachContainer` when the container's root, or `parent`'s root, has been unmounted.
 
-A portal into a container that joined another root is rejected when React renders it, as for any other target.
+A portal into a container that joined another root is rejected when React renders it.
 
 ## `flushSync(fn)`
 
@@ -189,7 +185,7 @@ Runs `fn`, then synchronously renders and commits every update `fn` scheduled, o
 
 - **Inside `act()`.** The updates are committed when `flushSync` returns, not when `act()` ends.
 - **Effects.** Layout effects and ref callbacks from the flushed commit have run when it returns. Passive effects (`useEffect`) of that commit have run too, as with `react-dom`'s `flushSync`.
-- **Portals.** Rows that `fn` renders into a portal target are in `target.children` when it returns.
+- **Portals.** Rows that `fn` renders into a native container through a portal are in the container's `children` when it returns.
 - **During a render or commit**, for example from a ref callback or a layout effect, React cannot flush. As in `react-dom`, `flushSync` does not throw: it logs `flushSync was called from inside a lifecycle method` with `console.error`, and the updates are committed after the current commit.
 - **Outside `act()`** it gives the same "not wrapped in act(...)" warnings as any other update.
 

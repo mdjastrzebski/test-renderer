@@ -175,61 +175,51 @@ test("a portal into an attached container is part of the root's tree", async () 
   });
 });
 
-test("a parent lists its React children, then its containers, then portal children", async () => {
+test("a parent lists its React children, then its containers", async () => {
   const root = createRoot();
   const [c1, c2, c3] = ["c1", "c2", "c3"].map((id) => createContainer("cell", { id }));
 
-  function App({ own, portaled }: { own: string[]; portaled: string[] }) {
-    const [host, setHost] = useState<TestInstance | null>(null);
+  function App({ own }: { own: string[] }) {
     return (
       <>
-        <section
-          ref={(node: unknown) => {
-            setHost(node as TestInstance | null);
-          }}
-        >
+        <section>
           {own.map((id) => (
             <header key={id} id={id} />
           ))}
         </section>
         <aside />
-        {host != null &&
-          createPortal(
-            portaled.map((id) => <li key={id} id={id} />),
-            host,
-          )}
       </>
     );
   }
 
-  await renderWithAct(root, <App own={["h1"]} portaled={["p1"]} />);
+  await renderWithAct(root, <App own={["h1"]} />);
   const host = findOne(root, "section");
   const aside = findOne(root, "aside");
   attachContainer(c1, host);
   attachContainer(c2, host);
-  expect(childIds(host)).toEqual(["h1", "c1", "c2", "p1"]);
+  expect(childIds(host)).toEqual(["h1", "c1", "c2"]);
 
   attachContainer(c3, host, 1);
-  expect(childIds(host)).toEqual(["h1", "c1", "c3", "c2", "p1"]);
+  expect(childIds(host)).toEqual(["h1", "c1", "c3", "c2"]);
   attachContainer(c3, host, 0);
-  expect(childIds(host)).toEqual(["h1", "c3", "c1", "c2", "p1"]);
+  expect(childIds(host)).toEqual(["h1", "c3", "c1", "c2"]);
   // The index excludes the container being moved.
   attachContainer(c3, host, 2);
-  expect(childIds(host)).toEqual(["h1", "c1", "c2", "c3", "p1"]);
+  expect(childIds(host)).toEqual(["h1", "c1", "c2", "c3"]);
 
-  // React updates to the parent's own and portal children don't move containers.
-  await renderWithAct(root, <App own={["h2", "h1", "h3"]} portaled={["p2", "p1", "p3"]} />);
-  expect(childIds(host)).toEqual(["h2", "h1", "h3", "c1", "c2", "c3", "p2", "p1", "p3"]);
-  await renderWithAct(root, <App own={["h3"]} portaled={["p3"]} />);
-  expect(childIds(host)).toEqual(["h3", "c1", "c2", "c3", "p3"]);
-  await renderWithAct(root, <App own={[]} portaled={[]} />);
+  // React updates to the parent's own children don't move containers.
+  await renderWithAct(root, <App own={["h2", "h1", "h3"]} />);
+  expect(childIds(host)).toEqual(["h2", "h1", "h3", "c1", "c2", "c3"]);
+  await renderWithAct(root, <App own={["h3"]} />);
+  expect(childIds(host)).toEqual(["h3", "c1", "c2", "c3"]);
+  await renderWithAct(root, <App own={[]} />);
   expect(childIds(host)).toEqual(["c1", "c2", "c3"]);
-  await renderWithAct(root, <App own={["h4"]} portaled={["p4"]} />);
-  expect(childIds(host)).toEqual(["h4", "c1", "c2", "c3", "p4"]);
+  await renderWithAct(root, <App own={["h4"]} />);
+  expect(childIds(host)).toEqual(["h4", "c1", "c2", "c3"]);
 
   // Moving to another parent, and to the root container.
   attachContainer(c2, aside);
-  expect(childIds(host)).toEqual(["h4", "c1", "c3", "p4"]);
+  expect(childIds(host)).toEqual(["h4", "c1", "c3"]);
   expect(childIds(aside)).toEqual(["c2"]);
   expect(c2.parent).toBe(aside);
   attachContainer(c1, root.container, 0);
@@ -594,7 +584,7 @@ test("containers have a null refValue and skip createRefValue", () => {
   expect(createRefValue).not.toHaveBeenCalled();
 });
 
-test("createPortal and attachContainer accept a TestInstance or an element's ref value", async () => {
+test("attachContainer accepts a TestInstance or an element's ref value as the parent", async () => {
   class FakeNativeView {
     readonly isNativeView = true;
   }
@@ -860,7 +850,7 @@ test("a portal into another root's container is rejected", async () => {
 
   const root = createRoot({ onUncaughtError: jest.fn() });
   await expect(renderWithAct(root, <>{createPortal(<li />, cell)}</>)).rejects.toThrow(
-    "createPortal(...): the target belongs to a different root.",
+    "createPortal(...): the target belongs to a different root. Portal into a native container of the root rendering the portal.",
   );
   expect(
     await getRejectionClass(renderWithAct(root, <>{createPortal(<li id="again" />, cell)}</>)),
@@ -868,30 +858,23 @@ test("a portal into another root's container is rejected", async () => {
   expect(cell.children).toEqual([]);
 });
 
-test("a function ref value of an element works as a createPortal target and an attach parent", async () => {
+test("a function ref value of an element works as an attach parent", async () => {
   function nativeList() {}
   const root = createRoot({
     createRefValue: (instance) => (instance.type === "list" ? nativeList : undefined),
   });
   const cell = createContainer("cell");
-  function App({ withRow }: { withRow: boolean }) {
-    return (
-      <>
-        <list />
-        {createPortal(<li id="a" />, cell)}
-        {withRow && createPortal(<li id="b" />, nativeList)}
-      </>
-    );
-  }
-
-  await renderWithAct(root, <App withRow={false} />);
+  await renderWithAct(
+    root,
+    <>
+      <list />
+      {createPortal(<li id="a" />, cell)}
+    </>,
+  );
   expect(findOne(root, "list").refValue).toBe(nativeList);
   attachContainer(cell, nativeList);
-  await renderWithAct(root, <App withRow />);
 
-  expect(markup(root.container)).toBe(
-    '<><list><cell><li id="a"></li></cell><li id="b"></li></list></>',
-  );
+  expect(markup(root.container)).toBe('<><list><cell><li id="a"></li></cell></list></>');
 });
 
 test("a context provider above a portal reaches a row rendered into a container", async () => {

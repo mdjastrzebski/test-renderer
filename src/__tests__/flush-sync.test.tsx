@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, jest, test } from "@jest/globals";
 import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 
+import { attachContainer, createContainer } from "../container";
 import { flushSync } from "../flush-sync";
 import { createPortal } from "../portal";
 import { createRoot } from "../renderer";
@@ -215,35 +216,28 @@ test("flushSync called during a render logs React's error, returns fn's result a
 
 test("flushSync that renders rows into a portal puts them in the target before returning", async () => {
   let setRows: (rows: string[]) => void = () => {};
+  const cell = createContainer("cell");
   function App() {
-    const [target, setTarget] = useState<TestInstance | null>(null);
     const [rows, setRowsState] = useState<string[]>([]);
     setRows = setRowsState;
     return (
       <>
-        <ul
-          ref={(node: unknown) => {
-            setTarget(node as TestInstance | null);
-          }}
-        />
-        {target != null &&
-          createPortal(
-            rows.map((id) => <li key={id} id={id} />),
-            target,
-          )}
+        {createPortal(
+          rows.map((id) => <li key={id} id={id} />),
+          cell,
+        )}
       </>
     );
   }
 
   const root = createRoot();
   await renderWithAct(root, <App />);
-  const [list] = root.container.queryAll((node) => node.type === "ul");
 
   await act(() => {
     flushSync(() => {
       setRows(["a", "b"]);
     });
-    expect(list.children.map((child) => String((child as TestInstance).props.id))).toEqual([
+    expect(cell.children.map((child) => String((child as TestInstance).props.id))).toEqual([
       "a",
       "b",
     ]);
@@ -269,32 +263,26 @@ test("end to end: a native-list stand-in binds rows with flushSync into portal t
   }
 
   function List() {
-    const [cell, setCell] = useState<TestInstance | null>(null);
+    const [cell] = useState(() => createContainer("cell"));
     const [rows, setRows] = useState<string[]>([]);
 
     useLayoutEffect(() => {
-      if (cell != null) {
-        nativeList = new FakeNativeList(cell);
-        nativeList.bindRows = (ids) => {
-          flushSync(() => {
-            setRows(ids);
-          });
-        };
-      }
+      attachContainer(cell, root.container.queryAll((node) => node.type === "ul")[0]);
+      nativeList = new FakeNativeList(cell);
+      nativeList.bindRows = (ids) => {
+        flushSync(() => {
+          setRows(ids);
+        });
+      };
     }, [cell]);
 
     return (
       <>
-        <ul
-          ref={(node: unknown) => {
-            setCell(node as TestInstance | null);
-          }}
-        />
-        {cell != null &&
-          createPortal(
-            rows.map((id) => <Row key={id} id={id} />),
-            cell,
-          )}
+        <ul />
+        {createPortal(
+          rows.map((id) => <Row key={id} id={id} />),
+          cell,
+        )}
       </>
     );
   }

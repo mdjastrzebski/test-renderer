@@ -6,7 +6,6 @@ import { TestInstance } from "../test-instance";
 import { formatComponentList } from "../utils";
 import type {
   Container,
-  HostContainer,
   HostContext,
   Instance,
   Props,
@@ -21,6 +20,7 @@ import {
   deletedInstances,
   formatInstanceType,
   getRootContainer,
+  isRootContainer,
   nodeToInstanceMap,
 } from "./utils";
 
@@ -44,7 +44,7 @@ export const coreHostConfig = {
   createInstance(
     type: Type,
     props: Props,
-    rootContainer: HostContainer,
+    rootContainer: Container,
     _hostContext: HostContext,
     internalHandle: Fiber,
   ): Instance {
@@ -65,7 +65,7 @@ export const coreHostConfig = {
 
   createTextInstance(
     text: string,
-    hostContainer: HostContainer,
+    hostContainer: Container,
     hostContext: HostContext,
     _internalHandle: Fiber,
   ): TextInstance {
@@ -122,20 +122,16 @@ export const coreHostConfig = {
     return false;
   },
 
-  getRootHostContext(container: HostContainer): HostContext {
+  getRootHostContext(container: Container): HostContext {
     mark("reconciler/getRootHostContext");
 
-    if (container.tag === Tag.Container) {
+    if (isRootContainer(container)) {
       renderingRootContainer = container;
     } else if (renderingRootContainer !== null) {
-      const target = container.target;
-      if (target.tag === Tag.Container) {
-        bindContainerToRoot(target, renderingRootContainer);
-      }
-
+      bindContainerToRoot(container, renderingRootContainer);
       if (getRootContainer(container) !== renderingRootContainer) {
         throw new Error(
-          "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
+          "createPortal(...): the target belongs to a different root. Portal into a native container of the root rendering the portal.",
         );
       }
     }
@@ -174,19 +170,19 @@ export const coreHostConfig = {
     }
   },
 
-  prepareForCommit(_containerInfo: HostContainer) {
+  prepareForCommit(_containerInfo: Container) {
     mark("reconciler/prepareForCommit");
     measureStart("react/commit");
 
     return null;
   },
 
-  resetAfterCommit(_containerInfo: HostContainer): void {
+  resetAfterCommit(_containerInfo: Container): void {
     measureEnd("react/commit");
     mark("reconciler/resetAfterCommit");
   },
 
-  preparePortalMount(_containerInfo: HostContainer): void {
+  preparePortalMount(_containerInfo: Container): void {
     mark("reconciler/preparePortalMount");
   },
 

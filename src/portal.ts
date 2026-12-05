@@ -1,37 +1,36 @@
 import type { ReactNode, ReactPortal } from "react";
 
 import { Tag } from "./constants";
-import type { Container, Instance, PortalContainer } from "./reconciler";
+import type { Container } from "./reconciler";
 import { TestReconciler } from "./reconciler";
-import { unmountedRoots } from "./reconciler/utils";
+import { isNativeContainer, isRootContainer, unmountedRoots } from "./reconciler/utils";
 import type { TestInstance } from "./test-instance";
 import { resolveHostNode } from "./test-instance";
 import { describeValue } from "./utils";
 
-const portalContainers = new WeakMap<Container | Instance, PortalContainer>();
-
 /**
- * Renders `children` into `target`, a host element, a native container or `root.container` of the
- * root rendering the portal. React semantics (context, state, effects) follow the portal's
- * position in the React tree, while its host nodes become children of `target`.
+ * Renders `children` into `target`, a native container from `createContainer`. React semantics
+ * (context, state, effects) follow the portal's position in the React tree, while its host nodes
+ * become children of `target`.
  *
- * Portal children come after the target's own children. Several portals into one target appear in
- * the order they mounted; a child a portal adds later goes to the end of the target.
+ * Several portals into one container appear in the order they mounted; a child a portal adds later
+ * goes to the end of the container.
+ *
+ * To render into an element or `root.container`, attach a native container to it with
+ * `attachContainer` and portal into the container.
  *
  * @param children - What to render into the target.
- * @param target - A `TestInstance` (an element, for example found by a query or received from a
- * ref, `root.container`, or a native container from `createContainer`), or the value a ref
- * received from the `createRefValue` root option.
+ * @param target - A native container from `createContainer`.
  * @param key - Optional key for the portal. Changing it remounts the portal's content.
  */
 export function createPortal(
   children: ReactNode,
-  target: TestInstance | object,
+  target: TestInstance,
   key?: string | null,
 ): ReactPortal {
-  const hostNode = resolvePortalTarget(target);
+  const container = resolvePortalTarget(target);
   // `null` for a native container with no root yet: it joins one when React renders the portal.
-  const rootContainer = hostNode.rootContainer;
+  const rootContainer = container.rootContainer;
   if (rootContainer !== null && unmountedRoots.has(rootContainer)) {
     throw new Error("createPortal(...): the target belongs to a root that has been unmounted.");
   }
@@ -40,29 +39,31 @@ export function createPortal(
   // type `react-dom`'s `createPortal` returns.
   return TestReconciler.createPortal(
     children,
-    getPortalContainer(hostNode),
+    container,
     null,
     key ?? null,
   ) as unknown as ReactPortal;
 }
 
-function resolvePortalTarget(target: unknown): Container | Instance {
+function resolvePortalTarget(target: unknown): Container {
   const hostNode = resolveHostNode(target);
-  if (hostNode === undefined) {
-    throw new TypeError(
-      `createPortal(...): target must be a TestInstance (an element, a container or root.container) or a ref value of an element, but received ${describeValue(target)}.`,
-    );
+  if (isNativeContainer(hostNode)) {
+    return hostNode;
   }
 
-  return hostNode;
-}
-
-function getPortalContainer(target: Container | Instance): PortalContainer {
-  let portalContainer = portalContainers.get(target);
-  if (portalContainer === undefined) {
-    portalContainer = { tag: Tag.PortalContainer, target };
-    portalContainers.set(target, portalContainer);
+  let received = describeValue(target);
+  let hint = "";
+  if (isRootContainer(hostNode)) {
+    received = "root.container";
+    hint =
+      " Attach a native container to root.container with attachContainer and portal into the container.";
+  } else if (hostNode?.tag === Tag.Instance) {
+    received = `an element (<${hostNode.type}>)`;
+    hint =
+      " Attach a native container to the element with attachContainer and portal into the container.";
   }
 
-  return portalContainer;
+  throw new TypeError(
+    `createPortal(...): target must be a native container from createContainer, but received ${received}.${hint}`,
+  );
 }

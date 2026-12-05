@@ -1,16 +1,7 @@
 import { CONTAINER_TYPE, Tag } from "../constants";
-import type {
-  Container,
-  HostContainer,
-  HostNode,
-  Instance,
-  ReconcilerConfig,
-  TextInstance,
-} from "./types";
+import type { Container, HostNode, Instance, ReconcilerConfig, TextInstance } from "./types";
 
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
-
-const portalChildren = new WeakSet<Instance | TextInstance>();
 
 export const unmountedRoots = new WeakSet<Container>();
 
@@ -68,12 +59,8 @@ export function markRootUnmounted(rootContainer: Container): void {
   }
 }
 
-export function getContainerTarget(container: HostContainer): Container | Instance {
-  return container.tag === Tag.PortalContainer ? container.target : container;
-}
-
-export function getRootContainer(node: HostContainer | Instance): Container {
-  const rootContainer = (node.tag === Tag.PortalContainer ? node.target : node).rootContainer;
+export function getRootContainer(node: Container | Instance): Container {
+  const rootContainer = node.rootContainer;
   if (rootContainer === null) {
     throw new Error("Internal error: the node has no root yet.");
   }
@@ -94,7 +81,7 @@ export function appendChildToParent(
   child.parent = parentInstance;
 
   let insertIndex = children.length;
-  while (insertIndex > 0 && !isOwnChild(children[insertIndex - 1])) {
+  while (insertIndex > 0 && children[insertIndex - 1].tag === Tag.Container) {
     insertIndex--;
   }
 
@@ -103,20 +90,6 @@ export function appendChildToParent(
   } else {
     children.splice(insertIndex, 0, child);
   }
-}
-
-export function appendPortalChildToParent(
-  parentInstance: Container | Instance,
-  child: Instance | TextInstance,
-): void {
-  const index = parentInstance.children.indexOf(child);
-  if (index !== -1) {
-    parentInstance.children.splice(index, 1);
-  }
-
-  child.parent = parentInstance;
-  portalChildren.add(child);
-  parentInstance.children.push(child);
 }
 
 export function insertBeforeChild(
@@ -132,15 +105,6 @@ export function insertBeforeChild(
   child.parent = parentInstance;
   const beforeIndex = parentInstance.children.indexOf(beforeChild);
   parentInstance.children.splice(beforeIndex, 0, child);
-}
-
-export function insertPortalChildBefore(
-  parentInstance: Container | Instance,
-  child: Instance | TextInstance,
-  beforeChild: Instance | TextInstance,
-): void {
-  portalChildren.add(child);
-  insertBeforeChild(parentInstance, child, beforeChild);
 }
 
 export function removeChildFromParent(
@@ -159,10 +123,10 @@ export function removeChildFromParent(
 export function clearOwnChildren(container: Container): void {
   const kept: HostNode[] = [];
   for (const child of container.children) {
-    if (isOwnChild(child)) {
-      child.parent = null;
-    } else {
+    if (child.tag === Tag.Container) {
       kept.push(child);
+    } else {
+      child.parent = null;
     }
   }
 
@@ -181,17 +145,12 @@ export function attachContainerToParent(
   detachContainerFromParent(container);
 
   const children = parent.children;
-  let start = 0;
-  while (start < children.length && isOwnChild(children[start])) {
-    start++;
+  let start = children.length;
+  while (start > 0 && children[start - 1].tag === Tag.Container) {
+    start--;
   }
 
-  let end = start;
-  while (end < children.length && children[end].tag === Tag.Container) {
-    end++;
-  }
-
-  children.splice(index === undefined ? end : start + index, 0, container);
+  children.splice(index === undefined ? children.length : start + index, 0, container);
   container.parent = parent;
 
   const rootContainer = getRootContainer(container);
@@ -227,14 +186,10 @@ function markDeleted(node: Instance | TextInstance): void {
 
   deletedInstances.add(node);
   for (const child of node.children) {
-    if (child.tag !== Tag.Container && isOwnChild(child)) {
+    if (child.tag !== Tag.Container) {
       markDeleted(child);
     }
   }
-}
-
-function isOwnChild(node: HostNode): boolean {
-  return node.tag !== Tag.Container && !portalChildren.has(node);
 }
 
 export function formatInstanceType(instance: Instance | TextInstance): string {
