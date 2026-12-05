@@ -4,10 +4,6 @@ import { mark } from "../performance";
 import { REACT_CONTEXT_TYPE } from "../test-utils/react-constants";
 import type { Instance, TestHostConfig, TransitionStatus } from "./types";
 
-/**
- * Host config members with no `@types/react-reconciler` "Core Methods" home: host transition
- * plumbing and post-paint/form callbacks that have no behavior in a test renderer.
- */
 export const miscHostConfig = {
   NotPendingTransition: null,
   HostTransitionContext: {
@@ -27,12 +23,6 @@ export const miscHostConfig = {
     mark("reconciler/requestPostPaintCallback");
   },
 
-  /**
-   * #### `bindToConsole(methodName, args, badgeName)`
-   *
-   * Binds a `console` call for React to invoke later, e.g. for errors replayed from Server Components.
-   * The environment badge is dropped: there is no DevTools console to style it.
-   */
   bindToConsole(methodName: string, args: unknown[], _badgeName: string) {
     mark("reconciler/bindToConsole", { methodName });
 

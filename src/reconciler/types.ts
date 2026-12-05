@@ -68,47 +68,19 @@ export type HostContext = {
   config: ReconcilerConfig;
 };
 
-/**
- * Host representation of a React Fragment ref (React >= 19.3).
- *
- * It tracks the host children currently rendered inside the fragment, so that fragment refs
- * can be observed in tests. The public API of DOM fragment instances (`focus`,
- * `addEventListener`, `getClientRects`, ...) is intentionally not implemented.
- */
 export type FragmentInstance = {
   children: Array<Instance | TextInstance>;
   unstable_fiber: Fiber;
 };
 
-/**
- * There is no real geometry to measure in a test renderer, so an instance measurement is a
- * snapshot of its rendered content instead (the same shape `instanceToJson` produces). Comparing
- * two snapshots is how `hasInstanceChanged` tells an instance that actually changed apart from
- * one that was merely inside a subtree React re-rendered for an unrelated reason.
- */
 export type InstanceMeasurement = JsonElement | null;
 
-/**
- * A running `<ViewTransition>`.
- *
- * There is nothing to animate in a test renderer, so `startViewTransition` completes the
- * transition on a microtask instead of waiting on a real animation. `finished` is what
- * `addViewTransitionFinishedListener` observes; `stopped` lets `stopViewTransition` (called by
- * React when a later sync commit interrupts this transition) skip a flush React has already
- * performed itself, without leaving `finished` unresolved.
- */
 export type RunningViewTransition = {
   finished: Promise<void>;
   resolveFinished: () => void;
   stopped: boolean;
 };
 
-/**
- * Full host config implemented by this renderer.
- *
- * The implementation is split into functional slices (see the sibling modules), each checked with
- * `satisfies Partial<TestHostConfig>` and composed in `./index.ts`.
- */
 export type TestHostConfig = ReactReconciler.HostConfig<
   Type,
   Props,
