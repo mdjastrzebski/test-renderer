@@ -76,7 +76,7 @@ export type Resource = object;
 export type HostContext = {
   type: string;
   isInsideText: boolean;
-  config: ReconcilerConfig;
+  root: InternalRoot;
 };
 
 export type FragmentInstance = {

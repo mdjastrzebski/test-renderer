@@ -45,8 +45,8 @@ export const coreHostConfig = {
   createInstance(
     type: Type,
     props: Props,
-    hostContainer: Container,
-    _hostContext: HostContext,
+    _hostContainer: Container,
+    hostContext: HostContext,
     internalHandle: Fiber,
   ): Instance {
     mark("reconciler/createInstance", { type });
@@ -59,20 +59,20 @@ export const coreHostConfig = {
       isHidden: false,
       children: [],
       parent: null,
-      root: getRoot(hostContainer),
+      root: hostContext.root,
       unstable_fiber: internalHandle,
     };
   },
 
   createTextInstance(
     text: string,
-    hostContainer: Container,
+    _hostContainer: Container,
     hostContext: HostContext,
     _internalHandle: Fiber,
   ): TextInstance {
     mark("reconciler/createTextInstance", { text });
 
-    const root = getRoot(hostContainer);
+    const root = hostContext.root;
     if (root.config.textComponentTypes && !hostContext.isInsideText) {
       const componentTypes = root.config.publicTextComponentTypes ?? root.config.textComponentTypes;
 
@@ -122,14 +122,20 @@ export const coreHostConfig = {
     return false;
   },
 
-  getRootHostContext(container: Container): HostContext {
+  getRootHostContext(hostContainer: Container): HostContext {
     mark("reconciler/getRootHostContext");
 
-    if (isRootContainer(container)) {
-      renderingRoot = getRoot(container);
-    } else if (renderingRoot !== null) {
-      bindContainerToRoot(container, renderingRoot);
-      if (getRoot(container) !== renderingRoot) {
+    let root: InternalRoot;
+    if (isRootContainer(hostContainer)) {
+      root = getRoot(hostContainer);
+      renderingRoot = root;
+    } else {
+      if (renderingRoot !== null) {
+        bindContainerToRoot(hostContainer, renderingRoot);
+      }
+
+      root = getRoot(hostContainer);
+      if (renderingRoot !== null && root !== renderingRoot) {
         throw new Error(
           "createPortal(...): the target belongs to a different root. Portal into a native container of the root rendering the portal.",
         );
@@ -138,15 +144,15 @@ export const coreHostConfig = {
 
     return {
       type: "ROOT",
-      config: getRoot(container).config,
       isInsideText: false,
+      root,
     };
   },
 
   getChildHostContext(parentHostContext: HostContext, type: Type): HostContext {
     mark("reconciler/getChildHostContext", { type });
 
-    const isInsideText = Boolean(parentHostContext.config.textComponentTypes?.includes(type));
+    const isInsideText = Boolean(parentHostContext.root.config.textComponentTypes?.includes(type));
     return { ...parentHostContext, type: type, isInsideText };
   },
 

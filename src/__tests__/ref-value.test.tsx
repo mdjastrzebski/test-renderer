@@ -252,7 +252,7 @@ test("createRefValue is not called for text nodes or the container", async () =>
   const textInstance = coreHostConfig.createTextInstance(
     "hello",
     internalRoot.container,
-    { type: "ROOT", config: {}, isInsideText: false },
+    { type: "ROOT", root: internalRoot, isInsideText: false },
     {} as Fiber,
   );
   expect(coreHostConfig.getPublicInstance(textInstance)).toBeNull();
@@ -402,7 +402,7 @@ test("the ref value is registered so React can resolve it back to the host insta
     "div",
     {},
     internalRoot.container,
-    { type: "ROOT", config: internalRoot.config, isInsideText: false },
+    { type: "ROOT", root: internalRoot, isInsideText: false },
     fiber,
   );
 
