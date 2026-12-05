@@ -6,6 +6,7 @@ import { TestInstance } from "../test-instance";
 import { formatComponentList } from "../utils";
 import type {
   Container,
+  HostContainer,
   HostContext,
   Instance,
   Props,
@@ -14,7 +15,14 @@ import type {
   TextInstance,
   Type,
 } from "./types";
-import { appendChildToParent, formatInstanceType, nodeToInstanceMap } from "./utils";
+import {
+  appendChildToParent,
+  formatInstanceType,
+  getRootContainer,
+  nodeToInstanceMap,
+} from "./utils";
+
+let renderingRootContainer: Container | null = null;
 
 const injectIntoDevToolsOnlyFields = {
   rendererPackageName: "test-renderer",
@@ -34,10 +42,10 @@ export const coreHostConfig = {
   createInstance(
     type: Type,
     props: Props,
-    rootContainer: Container,
+    rootContainer: HostContainer,
     _hostContext: HostContext,
     internalHandle: Fiber,
-  ) {
+  ): Instance {
     mark("reconciler/createInstance", { type });
 
     return {
@@ -48,19 +56,20 @@ export const coreHostConfig = {
       isHidden: false,
       children: [],
       parent: null,
-      rootContainer,
+      rootContainer: getRootContainer(rootContainer),
       unstable_fiber: internalHandle,
     };
   },
 
   createTextInstance(
     text: string,
-    rootContainer: Container,
+    hostContainer: HostContainer,
     hostContext: HostContext,
     _internalHandle: Fiber,
   ): TextInstance {
     mark("reconciler/createTextInstance", { text });
 
+    const rootContainer = getRootContainer(hostContainer);
     if (rootContainer.config.textComponentTypes && !hostContext.isInsideText) {
       const componentTypes =
         rootContainer.config.publicTextComponentTypes ?? rootContainer.config.textComponentTypes;
@@ -111,12 +120,23 @@ export const coreHostConfig = {
     return false;
   },
 
-  getRootHostContext(rootContainer: Container): HostContext {
+  getRootHostContext(container: HostContainer): HostContext {
     mark("reconciler/getRootHostContext");
+
+    if (container.tag === Tag.Container) {
+      renderingRootContainer = container;
+    } else if (
+      renderingRootContainer !== null &&
+      getRootContainer(container) !== renderingRootContainer
+    ) {
+      throw new Error(
+        "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
+      );
+    }
 
     return {
       type: "ROOT",
-      config: rootContainer.config,
+      config: getRootContainer(container).config,
       isInsideText: false,
     };
   },
@@ -148,19 +168,19 @@ export const coreHostConfig = {
     }
   },
 
-  prepareForCommit(_containerInfo: Container) {
+  prepareForCommit(_containerInfo: HostContainer) {
     mark("reconciler/prepareForCommit");
     measureStart("react/commit");
 
     return null;
   },
 
-  resetAfterCommit(_containerInfo: Container): void {
+  resetAfterCommit(_containerInfo: HostContainer): void {
     measureEnd("react/commit");
     mark("reconciler/resetAfterCommit");
   },
 
-  preparePortalMount(_containerInfo: Container): void {
+  preparePortalMount(_containerInfo: HostContainer): void {
     mark("reconciler/preparePortalMount");
   },
 

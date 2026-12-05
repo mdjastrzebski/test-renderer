@@ -2,10 +2,16 @@
 
 Key files:
 
-- `src/index.ts` is the public entry point and exports `createRoot`.
+- `src/index.ts` is the public entry point and exports `createRoot` and the other public APIs.
 - `src/renderer.ts` creates renderer roots and coordinates public rendering APIs.
 - `src/reconciler/` defines the `react-reconciler` host config, split into functional slices.
 - `src/test-instance.ts` defines `TestInstance`, the main wrapper around rendered host nodes.
+- `src/portal.ts` defines `createPortal`. It hands React one `PortalContainer` per target as the
+  portal's `containerInfo`; the container methods in `mutation.ts` resolve it to the target and
+  place portal children after the target's own children (`portalChildren` in `reconciler/utils.ts`
+  tells the two groups apart). `getRootHostContext` in `core.ts` records the root being rendered
+  and rejects a portal into another root's node. Portal children's `parent` is the target (the
+  host tree), not the component that rendered the portal.
 - `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format.
 - `src/query-all.ts` contains tree traversal helpers used for querying. `queryAll` collects matching
   descendants before testing the element itself, but returns the element first, so results stay in

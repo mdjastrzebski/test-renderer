@@ -24,7 +24,9 @@ export const TestReconciler = ReactReconciler(hostConfig);
 export type {
   Container,
   CreateRefValue,
+  HostContainer,
   Instance,
+  PortalContainer,
   Props,
   TextInstance,
   TransformHiddenInstanceProps,

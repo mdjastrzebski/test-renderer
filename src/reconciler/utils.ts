@@ -1,7 +1,11 @@
 import { CONTAINER_TYPE, Tag } from "../constants";
-import type { Container, Instance, ReconcilerConfig, TextInstance } from "./types";
+import type { Container, HostContainer, Instance, ReconcilerConfig, TextInstance } from "./types";
 
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
+
+const portalChildren = new WeakSet<Instance | TextInstance>();
+
+export const unmountedRoots = new WeakSet<Container>();
 
 export function createRootContainer(config: ReconcilerConfig): Container {
   return {
@@ -15,7 +19,40 @@ export function createRootContainer(config: ReconcilerConfig): Container {
   };
 }
 
-function removeChildIfPresent(
+export function getContainerTarget(container: HostContainer): Container | Instance {
+  return container.tag === Tag.PortalContainer ? container.target : container;
+}
+
+export function getRootContainer(container: HostContainer): Container {
+  const target = getContainerTarget(container);
+  return target.tag === Tag.Container ? target : target.rootContainer;
+}
+
+export function appendChildToParent(
+  parentInstance: Container | Instance,
+  child: Instance | TextInstance,
+): void {
+  const children = parentInstance.children;
+  const index = children.indexOf(child);
+  if (index !== -1) {
+    children.splice(index, 1);
+  }
+
+  child.parent = parentInstance;
+
+  let insertIndex = children.length;
+  while (insertIndex > 0 && !isOwnChild(children[insertIndex - 1])) {
+    insertIndex--;
+  }
+
+  if (insertIndex === children.length) {
+    children.push(child);
+  } else {
+    children.splice(insertIndex, 0, child);
+  }
+}
+
+export function appendPortalChildToParent(
   parentInstance: Container | Instance,
   child: Instance | TextInstance,
 ): void {
@@ -23,14 +60,9 @@ function removeChildIfPresent(
   if (index !== -1) {
     parentInstance.children.splice(index, 1);
   }
-}
 
-export function appendChildToParent(
-  parentInstance: Container | Instance,
-  child: Instance | TextInstance,
-): void {
-  removeChildIfPresent(parentInstance, child);
   child.parent = parentInstance;
+  portalChildren.add(child);
   parentInstance.children.push(child);
 }
 
@@ -39,10 +71,23 @@ export function insertBeforeChild(
   child: Instance | TextInstance,
   beforeChild: Instance | TextInstance,
 ): void {
-  removeChildIfPresent(parentInstance, child);
+  const index = parentInstance.children.indexOf(child);
+  if (index !== -1) {
+    parentInstance.children.splice(index, 1);
+  }
+
   child.parent = parentInstance;
   const beforeIndex = parentInstance.children.indexOf(beforeChild);
   parentInstance.children.splice(beforeIndex, 0, child);
+}
+
+export function insertPortalChildBefore(
+  parentInstance: Container | Instance,
+  child: Instance | TextInstance,
+  beforeChild: Instance | TextInstance,
+): void {
+  portalChildren.add(child);
+  insertBeforeChild(parentInstance, child, beforeChild);
 }
 
 export function removeChildFromParent(
@@ -50,8 +95,28 @@ export function removeChildFromParent(
   child: Instance | TextInstance,
 ): void {
   const index = parentInstance.children.indexOf(child);
-  parentInstance.children.splice(index, 1);
+  if (index !== -1) {
+    parentInstance.children.splice(index, 1);
+  }
+
   child.parent = null;
+}
+
+export function clearOwnChildren(container: Container): void {
+  const kept: Array<Instance | TextInstance> = [];
+  for (const child of container.children) {
+    if (isOwnChild(child)) {
+      child.parent = null;
+    } else {
+      kept.push(child);
+    }
+  }
+
+  container.children.splice(0, container.children.length, ...kept);
+}
+
+function isOwnChild(node: Instance | TextInstance): boolean {
+  return !portalChildren.has(node);
 }
 
 export function formatInstanceType(instance: Instance | TextInstance): string {

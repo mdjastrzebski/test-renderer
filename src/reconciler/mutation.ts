@@ -1,11 +1,24 @@
 import type { Fiber } from "react-reconciler";
 
+import { Tag } from "../constants";
 import { mark } from "../performance";
-import type { Container, Instance, Props, TestHostConfig, TextInstance, Type } from "./types";
+import type {
+  Container,
+  HostContainer,
+  Instance,
+  Props,
+  TestHostConfig,
+  TextInstance,
+  Type,
+} from "./types";
 import {
   appendChildToParent,
+  appendPortalChildToParent,
+  clearOwnChildren,
   formatInstanceType,
+  getContainerTarget,
   insertBeforeChild,
+  insertPortalChildBefore,
   removeChildFromParent,
 } from "./utils";
 
@@ -25,14 +38,18 @@ export const mutationHostConfig = {
     appendChildToParent(parentInstance, child);
   },
 
-  appendChildToContainer(container: Container, child: Instance | TextInstance): void {
+  appendChildToContainer(container: HostContainer, child: Instance | TextInstance): void {
     if (globalThis.TEST_RENDERER_ENABLE_PROFILING) {
       mark("reconciler/appendChildToContainer", {
         childType: formatInstanceType(child),
       });
     }
 
-    appendChildToParent(container, child);
+    if (container.tag === Tag.PortalContainer) {
+      appendPortalChildToParent(container.target, child);
+    } else {
+      appendChildToParent(container, child);
+    }
   },
 
   insertBefore(
@@ -51,7 +68,7 @@ export const mutationHostConfig = {
   },
 
   insertInContainerBefore(
-    container: Container,
+    container: HostContainer,
     child: Instance | TextInstance,
     beforeChild: Instance | TextInstance,
   ): void {
@@ -61,7 +78,12 @@ export const mutationHostConfig = {
         beforeChildType: formatInstanceType(beforeChild),
       });
     }
-    insertBeforeChild(container, child, beforeChild);
+
+    if (container.tag === Tag.PortalContainer) {
+      insertPortalChildBefore(container.target, child, beforeChild);
+    } else {
+      insertBeforeChild(container, child, beforeChild);
+    }
   },
 
   removeChild(parentInstance: Instance, child: Instance | TextInstance): void {
@@ -74,13 +96,13 @@ export const mutationHostConfig = {
     removeChildFromParent(parentInstance, child);
   },
 
-  removeChildFromContainer(container: Container, child: Instance | TextInstance): void {
+  removeChildFromContainer(container: HostContainer, child: Instance | TextInstance): void {
     if (globalThis.TEST_RENDERER_ENABLE_PROFILING) {
       mark("reconciler/removeChildFromContainer", {
         childType: formatInstanceType(child),
       });
     }
-    removeChildFromParent(container, child);
+    removeChildFromParent(getContainerTarget(container), child);
   },
 
   resetTextContent(instance: Instance): void {
@@ -164,10 +186,6 @@ export const mutationHostConfig = {
   clearContainer(container: Container): void {
     mark("reconciler/clearContainer");
 
-    container.children.forEach((child) => {
-      child.parent = null;
-    });
-
-    container.children.splice(0);
+    clearOwnChildren(container);
   },
 } satisfies Partial<TestHostConfig>;

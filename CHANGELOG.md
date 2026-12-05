@@ -2,6 +2,12 @@
 
 All notable changes to `test-renderer` are documented in this file.
 
+## Unreleased
+
+### Features
+
+- `createPortal` renders into host elements and `root.container`. Portal content is part of the root's tree: its `parent` is the target
+
 ## [1.3.0](https://github.com/mdjastrzebski/test-renderer/compare/v1.2.0...v1.3.0) (2026-09-17)
 
 ### Features
