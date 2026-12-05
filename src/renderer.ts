@@ -4,7 +4,7 @@ import { ConcurrentRoot } from "react-reconciler/constants.js";
 import { measureEnd, measureStart } from "./performance";
 import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
-import { createRootContainer, unmountedRoots } from "./reconciler/utils";
+import { createRootContainer, markRootUnmounted } from "./reconciler/utils";
 import { TestInstance } from "./test-instance";
 
 const defaultOnUncaughtError = (error: unknown, errorInfo: ErrorInfo) => {
@@ -79,7 +79,7 @@ export type Root = {
   render: (element: ReactElement) => void;
   /** Unmount the root and clean up. Must be called within act(). */
   unmount: () => void;
-  /** The root container element. */
+  /** The root container: the view React renders into. */
   container: TestInstance;
 };
 
@@ -148,7 +148,7 @@ export function createRoot(options?: RootOptions): Root {
       measureEnd("unmount");
     }
 
-    unmountedRoots.add(container);
+    markRootUnmounted(container);
     containerFiber = null;
     container = null;
   };

@@ -40,7 +40,7 @@ test("renders a component", async () => {
 
 ## Documentation
 
-- [API Reference](./docs/api.md): full `RootOptions`, `createPortal`, `TestInstance`, and `QueryOptions`
+- [API Reference](./docs/api.md): full `RootOptions`, `createPortal`, `createContainer` / `attachContainer` / `detachContainer`, `TestInstance`, and `QueryOptions`
 - [Testing Async Code with `act`](./docs/async-act.md): resolving promises, fake timers, and avoiding leaked `act` scopes
 - [Migrating from React Test Renderer](./docs/migrating-from-react-test-renderer.md)
 - [Performance Metrics](./docs/performance-metrics.md)
@@ -54,6 +54,7 @@ Instead of producing a DOM tree or a native view hierarchy, the renderer builds 
   - A **`TestInstance`**: represents a host element such as `div` or `View`
   - A plain **`string`**: represents a text node
 - The root is accessible via `root.container`, a `TestInstance` whose `type` is an empty string
+- [Native containers](./docs/api.md#createcontainertype-props-attachcontainer-detachcontainer) are `TestInstance`s too: once attached, they show up in the tree like elements
 - `TestInstance` nodes are traversable and queryable; see the [`TestInstance`](./docs/api.md#testinstance) API
 
 ## JSON Output Tree
@@ -80,7 +81,7 @@ Creates a new test renderer root instance.
 
 - `render(element: ReactElement)`: Renders a React element into the root. Fragments are supported. Non-element root values such as strings or `null` are not supported. Must be called within `act()`.
 - `unmount()`: Unmounts the root and cleans up. Must be called within `act()`.
-- `container`: A `TestInstance` wrapper that contains the rendered element(s). Use this to query and inspect the rendered tree.
+- `container`: The root `TestInstance` that contains the rendered element(s). Use this to query and inspect the rendered tree.
 
 **Example:**
 
@@ -105,7 +106,11 @@ The full options table, along with the `TestInstance` and `QueryOptions` APIs, i
 
 ### `createPortal(children, target, key?)`
 
-Renders `children` into `target`, a host element or `root.container` of the same root (or the value its ref received from `createRefValue`). Portal content is part of the root's tree, so `queryAll`, `toJSON()` and `parent` reach it. `parent` follows the host tree: a row portaled into a cell has the cell as its `parent`. See the [API Reference](./docs/api.md#createportalchildren-target-key).
+Renders `children` into `target`, a host element, a native container or `root.container` of the same root (or the value its ref received from `createRefValue`). Portal content is part of the root's tree, so `queryAll`, `toJSON()` and `parent` reach it. `parent` follows the host tree: a row portaled into a cell has the cell as its `parent`. See the [API Reference](./docs/api.md#createportalchildren-target-key).
+
+### `createContainer(type, props?)`, `attachContainer(container, parent, index?)`, `detachContainer(container)`
+
+Creates a native container: a view React does not manage, such as a cell of a native list, into which React renders through `createPortal`. It needs no root: it joins one when it's first attached or rendered into. The container is a `TestInstance` with no fiber; `attachContainer` attaches or moves it under a host element (or `root.container`), and `detachContainer` takes it out of the tree. See the [API Reference](./docs/api.md#createcontainertype-props-attachcontainer-detachcontainer).
 
 ## License
 

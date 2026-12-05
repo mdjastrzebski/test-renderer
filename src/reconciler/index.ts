@@ -25,6 +25,7 @@ export type {
   Container,
   CreateRefValue,
   HostContainer,
+  HostNode,
   Instance,
   PortalContainer,
   Props,

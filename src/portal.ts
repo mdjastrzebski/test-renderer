@@ -3,7 +3,7 @@ import type { ReactNode, ReactPortal } from "react";
 import { Tag } from "./constants";
 import type { Container, Instance, PortalContainer } from "./reconciler";
 import { TestReconciler } from "./reconciler";
-import { getRootContainer, unmountedRoots } from "./reconciler/utils";
+import { unmountedRoots } from "./reconciler/utils";
 import type { TestInstance } from "./test-instance";
 import { resolveHostNode } from "./test-instance";
 import { describeValue } from "./utils";
@@ -11,16 +11,17 @@ import { describeValue } from "./utils";
 const portalContainers = new WeakMap<Container | Instance, PortalContainer>();
 
 /**
- * Renders `children` into `target`, a host element or `root.container` of the root rendering the
- * portal. React semantics (context, state, effects) follow the portal's position in the React
- * tree, while its host nodes become children of `target`.
+ * Renders `children` into `target`, a host element, a native container or `root.container` of the
+ * root rendering the portal. React semantics (context, state, effects) follow the portal's
+ * position in the React tree, while its host nodes become children of `target`.
  *
  * Portal children come after the target's own children. Several portals into one target appear in
  * the order they mounted; a child a portal adds later goes to the end of the target.
  *
  * @param children - What to render into the target.
  * @param target - A `TestInstance` (an element, for example found by a query or received from a
- * ref, or `root.container`), or the value a ref received from the `createRefValue` root option.
+ * ref, `root.container`, or a native container from `createContainer`), or the value a ref
+ * received from the `createRefValue` root option.
  * @param key - Optional key for the portal. Changing it remounts the portal's content.
  */
 export function createPortal(
@@ -28,8 +29,10 @@ export function createPortal(
   target: TestInstance | object,
   key?: string | null,
 ): ReactPortal {
-  const portalContainer = getPortalContainer(resolvePortalTarget(target));
-  if (unmountedRoots.has(getRootContainer(portalContainer))) {
+  const hostNode = resolvePortalTarget(target);
+  // `null` for a native container with no root yet: it joins one when React renders the portal.
+  const rootContainer = hostNode.rootContainer;
+  if (rootContainer !== null && unmountedRoots.has(rootContainer)) {
     throw new Error("createPortal(...): the target belongs to a root that has been unmounted.");
   }
 
@@ -37,7 +40,7 @@ export function createPortal(
   // type `react-dom`'s `createPortal` returns.
   return TestReconciler.createPortal(
     children,
-    portalContainer,
+    getPortalContainer(hostNode),
     null,
     key ?? null,
   ) as unknown as ReactPortal;

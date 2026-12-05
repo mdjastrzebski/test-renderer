@@ -17,6 +17,8 @@ import type {
 } from "./types";
 import {
   appendChildToParent,
+  bindContainerToRoot,
+  deletedInstances,
   formatInstanceType,
   getRootContainer,
   nodeToInstanceMap,
@@ -125,13 +127,17 @@ export const coreHostConfig = {
 
     if (container.tag === Tag.Container) {
       renderingRootContainer = container;
-    } else if (
-      renderingRootContainer !== null &&
-      getRootContainer(container) !== renderingRootContainer
-    ) {
-      throw new Error(
-        "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
-      );
+    } else if (renderingRootContainer !== null) {
+      const target = container.target;
+      if (target.tag === Tag.Container) {
+        bindContainerToRoot(target, renderingRootContainer);
+      }
+
+      if (getRootContainer(container) !== renderingRootContainer) {
+        throw new Error(
+          "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
+        );
+      }
     }
 
     return {
@@ -215,7 +221,9 @@ export const coreHostConfig = {
     return nodeToInstanceMap.get(scopeInstance) ?? null;
   },
 
-  detachDeletedInstance(_node: Instance): void {
+  detachDeletedInstance(node: Instance): void {
     mark("reconciler/detachDeletedInstance");
+
+    deletedInstances.add(node);
   },
 } satisfies Partial<TestHostConfig>;
