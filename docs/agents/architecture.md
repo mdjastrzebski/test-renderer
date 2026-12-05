@@ -35,10 +35,13 @@ fails typecheck; a method missing across all slices is caught where `index.ts` a
 object to `TestHostConfig`.
 
 - `types.ts` holds every host type, including `TestHostConfig` (the `@types/react-reconciler` config).
-  See [Reconciler Types](./reconciler-types.md) for known gaps and casts.
+  React's container type is `HostContainer`: a root `Container`, or the `PortalContainer` of a
+  portal target. See [Reconciler Types](./reconciler-types.md) for known gaps and casts.
 - `utils.ts` holds the low-level tree helpers (`appendChildToParent`, `insertBeforeChild`,
   `removeChildFromParent`, `formatInstanceType`) and `nodeToInstanceMap`, the public-node registry
-  used by `core.ts`.
+  used by `core.ts`. It also keeps the child order of a parent (own React children, then attached
+  native containers, then portal children), the native container operations, and the registries
+  of unmounted roots and deleted instances.
 - `core.ts` covers renderer flags, commit lifecycle hooks, node/scope lookups, and the render-phase
   methods for instance creation, host context and public instances.
 - `mutation.ts` covers commit-phase tree mutations, updates and hiding/unhiding.
