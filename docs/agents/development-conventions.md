@@ -5,7 +5,17 @@
 - Project tests use `jest` with `ts-jest`.
 - Linting uses ESLint.
 - Formatting uses `oxfmt` through package scripts.
-- Avoid adding unnecessary comments.
+- No code comments in `src/**` (tests included) and `scripts/**`, enforced by the
+  `local/no-comments` ESLint rule (`eslint-rules/no-comments.js`). Allowed exceptions:
+  - JSDoc (`/** ... */`) directly before a public declaration: anything exported from
+    `src/index.ts` (resolved with the type checker, not the `export` keyword), its members, and the
+    export statements in `src/index.ts`. JSDoc is allowed there, never required.
+  - Tool directives: `eslint-disable*` / `eslint-enable`, `@ts-expect-error`, `@ts-ignore`,
+    `@ts-nocheck`, and `/// <reference ... />`.
+- Express intent in code instead: names, small helpers or constants, and test names. Put
+  non-obvious, renderer-specific reasoning in `docs/agents/`.
+- Disabling `local/no-comments` needs a reason:
+  `// eslint-disable-next-line local/no-comments -- <reason>`. Unused disable directives fail lint.
 
 ## Testing
 

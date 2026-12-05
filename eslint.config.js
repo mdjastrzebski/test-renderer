@@ -1,8 +1,16 @@
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
+import path from "node:path";
+
+import localPlugin from "./eslint-rules/no-comments.js";
 
 export default tseslint.config(
+  {
+    linterOptions: {
+      reportUnusedDisableDirectives: "error",
+    },
+  },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -50,6 +58,16 @@ export default tseslint.config(
           groups: [["^\\u0000", "^node:", "^@?\\w", "^"], ["^\\."]],
         },
       ],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx,js,mjs,cjs}", "scripts/**/*.{ts,tsx,js,mjs,cjs}"],
+    plugins: {
+      local: localPlugin,
+    },
+    rules: {
+      "local/no-comments": ["error", { entry: path.join(import.meta.dirname, "src/index.ts") }],
+      "local/no-comments-disable-reason": "error",
     },
   },
   {
