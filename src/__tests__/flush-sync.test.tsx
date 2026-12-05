@@ -158,6 +158,61 @@ test("flushSync called during a commit logs React's error and the update lands a
   expect(textOf(root)).toEqual(["1"]);
 });
 
+test("flushSync called during a render logs React's error, returns fn's result and the update lands later", async () => {
+  const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+  let setValue: (value: string) => void = () => {};
+  function Target() {
+    const [value, setValueState] = useState("initial");
+    setValue = setValueState;
+    return <li id={value} />;
+  }
+
+  let flushSyncCalled = false;
+  let flushSyncThrew = false;
+  let result: number | null = null;
+  let valueAfterFlushSync: string[] = [];
+  function Caller({ trigger }: { trigger: boolean }) {
+    if (trigger && !flushSyncCalled) {
+      flushSyncCalled = true;
+      try {
+        result = flushSync(() => {
+          setValue("next");
+          return 42;
+        });
+        valueAfterFlushSync = textOf(root);
+      } catch {
+        flushSyncThrew = true;
+      }
+    }
+    return null;
+  }
+
+  const root = createRoot();
+  await renderWithAct(
+    root,
+    <>
+      <Target />
+      <Caller trigger={false} />
+    </>,
+  );
+  await renderWithAct(
+    root,
+    <>
+      <Target />
+      <Caller trigger />
+    </>,
+  );
+
+  expect(flushSyncThrew).toBe(false);
+  expect(result).toBe(42);
+  // Nothing was flushed while React was rendering.
+  expect(valueAfterFlushSync).toEqual(["initial"]);
+  expect(consoleError).toHaveBeenCalledWith(
+    expect.stringContaining("flushSync was called from inside a lifecycle method."),
+  );
+  expect(textOf(root)).toEqual(["next"]);
+});
+
 test("flushSync that renders rows into a portal puts them in the target before returning", async () => {
   let setRows: (rows: string[]) => void = () => {};
   function App() {
