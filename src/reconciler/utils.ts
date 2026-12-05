@@ -1,11 +1,26 @@
-import { Tag } from "../constants";
-import type { Container, Instance, TextInstance } from "./types";
+import { CONTAINER_TYPE, Tag } from "../constants";
+import type { Container, Instance, ReconcilerConfig, TextInstance } from "./types";
 
 /**
  * Maps public nodes handed to user code (`TestInstance`, scope instances) back to the host
  * instances they were created from.
  */
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
+
+/**
+ * Creates the root container: the container React renders into.
+ */
+export function createRootContainer(config: ReconcilerConfig): Container {
+  return {
+    tag: Tag.Container,
+    type: CONTAINER_TYPE,
+    props: {},
+    parent: null,
+    children: [],
+    isHidden: false,
+    config,
+  };
+}
 
 /**
  * Adds the child to the parent's list of children, moving it if it is already there.

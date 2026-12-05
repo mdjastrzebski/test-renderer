@@ -1,4 +1,4 @@
-import { CONTAINER_TYPE, Tag } from "./constants";
+import { Tag } from "./constants";
 import type { Container, Instance, TextInstance } from "./reconciler";
 
 /** A node in the JSON representation - either a JsonElement or a text string. */
@@ -16,9 +16,11 @@ export type JsonElement = {
 };
 
 export function containerToJson(container: Container): JsonElement {
+  const { children: _children, ...restProps } = container.props;
+
   return {
-    type: CONTAINER_TYPE,
-    props: {},
+    type: container.type,
+    props: restProps,
     children: childrenToJson(container.children),
     $$typeof: Symbol.for("react.test.json"),
   };

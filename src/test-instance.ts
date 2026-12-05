@@ -1,6 +1,6 @@
 import type { Fiber } from "react-reconciler";
 
-import { CONTAINER_TYPE, Tag } from "./constants";
+import { Tag } from "./constants";
 import type { QueryOptions } from "./query-all";
 import { queryAll } from "./query-all";
 import type { Container, Instance, TextInstance } from "./reconciler";
@@ -28,13 +28,13 @@ export class TestInstance {
 
   /** The element type (e.g., "div", "span"). Empty string for container. */
   get type(): string {
-    return this.instance.tag === Tag.Instance ? this.instance.type : CONTAINER_TYPE;
+    return this.instance.type;
   }
 
   /** The element's props object. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   get props(): Record<string, any> {
-    return this.instance.tag === Tag.Instance ? this.instance.props : {};
+    return this.instance.props;
   }
 
   /** The parent element, or null if this is the root container. */
