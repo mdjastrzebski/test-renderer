@@ -444,6 +444,14 @@ test("containers stay attached to a parent React removed, attach rejects it, and
   attachContainer(other, root.container);
   expect(other.parent).toBe(root.container);
 
+  const inner = createContainer("inner");
+  expect(() => {
+    attachContainer(inner, row);
+  }).not.toThrow();
+  expect(inner.parent).toBe(row);
+  detachContainer(inner);
+  expect(inner.parent).toBeNull();
+
   const container = root.container;
   await unmountWithAct(root);
   expect(container.children).toEqual([]);
