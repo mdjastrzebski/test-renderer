@@ -40,7 +40,7 @@ test("renders a component", async () => {
 
 ## Documentation
 
-- [API Reference](./docs/api.md): full `RootOptions`, `TestInstance`, and `QueryOptions`
+- [API Reference](./docs/api.md): full `RootOptions`, `createPortal`, `TestInstance`, and `QueryOptions`
 - [Testing Async Code with `act`](./docs/async-act.md): resolving promises, fake timers, and avoiding leaked `act` scopes
 - [Migrating from React Test Renderer](./docs/migrating-from-react-test-renderer.md)
 - [Performance Metrics](./docs/performance-metrics.md)
@@ -102,6 +102,10 @@ Optional configuration passed to `createRoot`. Common options:
 - `onCaughtError` / `onUncaughtError` / `onRecoverableError`: Error-handling callbacks.
 
 The full options table, along with the `TestInstance` and `QueryOptions` APIs, is in the [API Reference](./docs/api.md).
+
+### `createPortal(children, target, key?)`
+
+Renders `children` into `target`, a host element or `root.container` of the same root (or the value its ref received from `createRefValue`). Portal content is part of the root's tree, so `queryAll`, `toJSON()` and `parent` reach it. `parent` follows the host tree: a row portaled into a cell has the cell as its `parent`. See the [API Reference](./docs/api.md#createportalchildren-target-key).
 
 ## License
 

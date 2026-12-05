@@ -32,6 +32,22 @@ export type Container = {
   config: ReconcilerConfig;
 };
 
+/**
+ * What `createPortal` hands React as the portal's `containerInfo`. React passes it to the
+ * container methods (`appendChildToContainer` and friends), which change `target.children`, and as
+ * `rootContainer` to every host node created inside the portal.
+ *
+ * There is one per target, so re-rendering a portal keeps the same `containerInfo` and React does
+ * not remount its content.
+ */
+export type PortalContainer = {
+  tag: typeof Tag.PortalContainer;
+  target: Container | Instance;
+};
+
+/** Any `containerInfo` React passes to the host config: a root container or a portal target. */
+export type HostContainer = Container | PortalContainer;
+
 export type Instance = {
   tag: typeof Tag.Instance;
   type: string;
@@ -118,7 +134,7 @@ export type RunningViewTransition = {
 export type TestHostConfig = ReactReconciler.HostConfig<
   Type,
   Props,
-  Container,
+  HostContainer,
   Instance,
   TextInstance,
   ActivityInstance,

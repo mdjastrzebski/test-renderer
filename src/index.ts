@@ -1,3 +1,4 @@
+export { createPortal } from "./portal";
 export { createRoot } from "./renderer";
 
 export type { Root, RootOptions } from "./renderer";

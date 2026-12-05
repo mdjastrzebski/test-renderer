@@ -1,11 +1,22 @@
 import { CONTAINER_TYPE, Tag } from "../constants";
-import type { Container, Instance, ReconcilerConfig, TextInstance } from "./types";
+import type { Container, HostContainer, Instance, ReconcilerConfig, TextInstance } from "./types";
 
 /**
  * Maps public nodes handed to user code (`TestInstance`, scope instances) back to the host
  * instances they were created from.
  */
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
+
+/**
+ * Host nodes that a portal placed into their parent. A parent's children list its own React
+ * children first, then portal children, so each side can change without moving the other.
+ */
+const portalChildren = new WeakSet<Instance | TextInstance>();
+
+/**
+ * Root containers that have been unmounted. Portals into their nodes are rejected.
+ */
+export const unmountedRoots = new WeakSet<Container>();
 
 /**
  * Creates the root container: the container React renders into.
@@ -23,9 +34,52 @@ export function createRootContainer(config: ReconcilerConfig): Container {
 }
 
 /**
- * Adds the child to the parent's list of children, moving it if it is already there.
+ * Resolves a `containerInfo` React passed in to the node whose children it changes.
+ */
+export function getContainerTarget(container: HostContainer): Container | Instance {
+  return container.tag === Tag.PortalContainer ? container.target : container;
+}
+
+/**
+ * Resolves a `containerInfo` React passed in to the root container whose config applies.
+ */
+export function getRootContainer(container: HostContainer): Container {
+  const target = getContainerTarget(container);
+  return target.tag === Tag.Container ? target : target.rootContainer;
+}
+
+/**
+ * Adds the child after the parent's own children (before any portal children), moving it if it is
+ * already there.
  */
 export function appendChildToParent(
+  parentInstance: Container | Instance,
+  child: Instance | TextInstance,
+): void {
+  const children = parentInstance.children;
+  const index = children.indexOf(child);
+  if (index !== -1) {
+    children.splice(index, 1);
+  }
+
+  child.parent = parentInstance;
+
+  let insertIndex = children.length;
+  while (insertIndex > 0 && !isOwnChild(children[insertIndex - 1])) {
+    insertIndex--;
+  }
+
+  if (insertIndex === children.length) {
+    children.push(child);
+  } else {
+    children.splice(insertIndex, 0, child);
+  }
+}
+
+/**
+ * Adds a portal child at the end of the target's children, moving it if it is already there.
+ */
+export function appendPortalChildToParent(
   parentInstance: Container | Instance,
   child: Instance | TextInstance,
 ): void {
@@ -35,6 +89,7 @@ export function appendChildToParent(
   }
 
   child.parent = parentInstance;
+  portalChildren.add(child);
   parentInstance.children.push(child);
 }
 
@@ -60,6 +115,18 @@ export function insertBeforeChild(
 }
 
 /**
+ * Places a portal child before `beforeChild`, another portal child of the same parent.
+ */
+export function insertPortalChildBefore(
+  parentInstance: Container | Instance,
+  child: Instance | TextInstance,
+  beforeChild: Instance | TextInstance,
+): void {
+  portalChildren.add(child);
+  insertBeforeChild(parentInstance, child, beforeChild);
+}
+
+/**
  * Removes the child from the parent's list of children.
  *
  * React only calls this for the top-level node being removed; the rest of the subtree is left to
@@ -70,8 +137,33 @@ export function removeChildFromParent(
   child: Instance | TextInstance,
 ): void {
   const index = parentInstance.children.indexOf(child);
-  parentInstance.children.splice(index, 1);
+  if (index !== -1) {
+    parentInstance.children.splice(index, 1);
+  }
+
   child.parent = null;
+}
+
+/**
+ * Removes the container's own children, keeping the children portals placed into it: their
+ * portals remove them.
+ */
+export function clearOwnChildren(container: Container): void {
+  const kept: Array<Instance | TextInstance> = [];
+  for (const child of container.children) {
+    if (isOwnChild(child)) {
+      child.parent = null;
+    } else {
+      kept.push(child);
+    }
+  }
+
+  container.children.splice(0, container.children.length, ...kept);
+}
+
+/** Whether the node is one of its parent's own React children, not a portal child. */
+function isOwnChild(node: Instance | TextInstance): boolean {
+  return !portalChildren.has(node);
 }
 
 export function formatInstanceType(instance: Instance | TextInstance): string {

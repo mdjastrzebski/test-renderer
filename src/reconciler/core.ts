@@ -6,6 +6,7 @@ import { TestInstance } from "../test-instance";
 import { formatComponentList } from "../utils";
 import type {
   Container,
+  HostContainer,
   HostContext,
   Instance,
   Props,
@@ -14,7 +15,18 @@ import type {
   TextInstance,
   Type,
 } from "./types";
-import { appendChildToParent, formatInstanceType, nodeToInstanceMap } from "./utils";
+import {
+  appendChildToParent,
+  formatInstanceType,
+  getRootContainer,
+  nodeToInstanceMap,
+} from "./utils";
+
+/**
+ * The root React is rendering now, recorded when it reads the root host context. A portal whose
+ * target belongs to another root is rejected when React enters it.
+ */
+let renderingRootContainer: Container | null = null;
 
 /**
  * Renderer-wide host config: feature flags, commit lifecycle hooks, node/scope lookups, and the
@@ -77,10 +89,10 @@ export const coreHostConfig = {
   createInstance(
     type: Type,
     props: Props,
-    rootContainer: Container,
+    rootContainer: HostContainer,
     _hostContext: HostContext,
     internalHandle: Fiber,
-  ) {
+  ): Instance {
     mark("reconciler/createInstance", { type });
 
     return {
@@ -91,7 +103,7 @@ export const coreHostConfig = {
       isHidden: false,
       children: [],
       parent: null,
-      rootContainer,
+      rootContainer: getRootContainer(rootContainer),
       unstable_fiber: internalHandle,
     };
   },
@@ -104,12 +116,13 @@ export const coreHostConfig = {
    */
   createTextInstance(
     text: string,
-    rootContainer: Container,
+    hostContainer: HostContainer,
     hostContext: HostContext,
     _internalHandle: Fiber,
   ): TextInstance {
     mark("reconciler/createTextInstance", { text });
 
+    const rootContainer = getRootContainer(hostContainer);
     if (rootContainer.config.textComponentTypes && !hostContext.isInsideText) {
       const componentTypes =
         rootContainer.config.publicTextComponentTypes ?? rootContainer.config.textComponentTypes;
@@ -208,13 +221,27 @@ export const coreHostConfig = {
    * for the explanation of host context.
    *
    * This method happens **in the render phase**. Do not mutate the tree from it.
+   *
+   * React calls it for the root when a render starts and for each portal it enters, so this is
+   * where a portal into another root's node is rejected.
    */
-  getRootHostContext(rootContainer: Container): HostContext {
+  getRootHostContext(container: HostContainer): HostContext {
     mark("reconciler/getRootHostContext");
+
+    if (container.tag === Tag.Container) {
+      renderingRootContainer = container;
+    } else if (
+      renderingRootContainer !== null &&
+      getRootContainer(container) !== renderingRootContainer
+    ) {
+      throw new Error(
+        "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
+      );
+    }
 
     return {
       type: "ROOT",
-      config: rootContainer.config,
+      config: getRootContainer(container).config,
       isInsideText: false,
     };
   },
@@ -279,7 +306,7 @@ export const coreHostConfig = {
    *
    * Even if you don't want to do anything here, you need to return `null` from it.
    */
-  prepareForCommit(_containerInfo: Container) {
+  prepareForCommit(_containerInfo: HostContainer) {
     mark("reconciler/prepareForCommit");
     measureStart("react/commit");
 
@@ -294,7 +321,7 @@ export const coreHostConfig = {
    *
    * You can leave it empty.
    */
-  resetAfterCommit(_containerInfo: Container): void {
+  resetAfterCommit(_containerInfo: HostContainer): void {
     measureEnd("react/commit");
     mark("reconciler/resetAfterCommit");
   },
@@ -303,8 +330,10 @@ export const coreHostConfig = {
    * #### `preparePortalMount(containerInfo)`
    *
    * This method is called for a container that's used as a portal target. Usually you can leave it empty.
+   *
+   * Nothing to prepare: `appendChildToContainer` and friends place portal children into the target.
    */
-  preparePortalMount(_containerInfo: Container): void {
+  preparePortalMount(_containerInfo: HostContainer): void {
     mark("reconciler/preparePortalMount");
   },
 

@@ -4,7 +4,7 @@ import { ConcurrentRoot } from "react-reconciler/constants.js";
 import { measureEnd, measureStart } from "./performance";
 import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
-import { createRootContainer } from "./reconciler/utils";
+import { createRootContainer, unmountedRoots } from "./reconciler/utils";
 import { TestInstance } from "./test-instance";
 
 // Refs:
@@ -150,6 +150,7 @@ export function createRoot(options?: RootOptions): Root {
       measureEnd("unmount");
     }
 
+    unmountedRoots.add(container);
     containerFiber = null;
     container = null;
   };

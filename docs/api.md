@@ -1,6 +1,6 @@
 # API Reference
 
-The entry point, [`createRoot`](../README.md#createrootoptions), is documented in the README. This document covers the configuration and query APIs in full.
+The entry point, [`createRoot`](../README.md#createrootoptions), is documented in the README. This document covers the configuration, portal and query APIs in full.
 
 ## `RootOptions`
 
@@ -42,6 +42,58 @@ const root = createRoot({
 - **Text nodes and the container.** The callback is never called for them; the container's `refValue` is `null`.
 - **Synchronous.** The callback must return synchronously. A returned Promise would become the ref value.
 - **React lookups.** Object results are registered so React's internal lookups from a ref value back to its host instance keep working. These lookups assume each host element gets its own object: if the callback returns one shared object for several elements, the lookup resolves to the most recently created element and is not updated when that element unmounts.
+
+## `createPortal(children, target, key?)`
+
+```ts
+function createPortal(
+  children: ReactNode,
+  target: TestInstance | object,
+  key?: string | null,
+): ReactPortal;
+```
+
+Renders `children` into `target` instead of into the portal's position in the tree, like `createPortal` from `react-dom`. Use it to test components that portal content into host elements, for example a list that renders each row into a cell of a native list.
+
+`target` is one of:
+
+- a host element's `TestInstance`, for example one a ref received or a query found
+- `root.container`
+- the value a ref to a host element received from [`createRefValue`](#createrefvalue)
+
+The target must belong to the root that renders the portal.
+
+```tsx
+function List({ rows }: { rows: string[] }) {
+  const [cell, setCell] = useState<TestInstance | null>(null);
+  return (
+    <>
+      <View ref={setCell} />
+      {cell &&
+        createPortal(
+          rows.map((id) => <Row key={id} id={id} />),
+          cell,
+        )}
+    </>
+  );
+}
+```
+
+**Tree.** Host elements a portal renders become children of `target`, and their `parent` is `target`. `root.container.queryAll(...)`, `toJSON()` and walking up through `parent` include them, with no extra options.
+
+**`parent` follows the host tree, not the React tree.** A row rendered into a cell has `parent === cell`, as on a device, where the cell is the row's real superview and hit testing and visibility follow it. React context, state and effects follow the React tree, as in `react-dom`; use `unstable_fiber` if you need the React tree. This differs from React DOM's synthetic events, which bubble through the React tree: a testing library that bubbles events by walking `parent` bubbles from portal content to `target`, not to the component that rendered the portal.
+
+**Order.** The target's own React children come first, then portal children. Inside one portal, React's order applies. Several portals into one target appear in the order they mounted. Portal children are not grouped per portal: a child a portal adds after another portal into the same target mounted goes to the end of the target, as in React DOM. Changing the target's own children never moves portal children, and the other way round.
+
+**React semantics** match `react-dom` portals: context comes from the portal's position in the React tree; state, effects and refs work normally; updates change the target's children in place; changing the portal's `key` remounts its content.
+
+**Root config.** Elements inside a portal use the root's `createRefValue`, `textComponentTypes`, `publicTextComponentTypes` and `transformHiddenInstanceProps`. Raw text directly inside a portal follows the same rule as raw text at the root: with `textComponentTypes` set, it must be wrapped in a text component.
+
+**Suspense.** When a Suspense boundary hides the component that rendered a portal, the portal content is hidden too, the same way React DOM hides it: it stays in `target`'s children but is left out of `children` and `toJSON()` (or gets transformed props with `transformHiddenInstanceProps`).
+
+**Lifecycle.** Removing a portal, or the component that renders it, removes its children from `target` and clears their `parent`. `root.unmount()` removes everything the root's portals added. If `target` unmounts while a portal into it stays mounted, nothing throws: the portal children stay attached to `target`, which is no longer in the tree, until the portal unmounts.
+
+**Errors.** `createPortal` throws a `TypeError` when `target` is not a `TestInstance` or a ref value of an element, and an `Error` when it belongs to a root that has been unmounted. A target from another root is rejected when React renders the portal; the error fails the render, like any render error.
 
 ## `TestInstance`
 

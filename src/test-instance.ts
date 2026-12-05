@@ -106,6 +106,11 @@ export class TestInstance {
   }
 
   /** @internal */
+  static getHostNode(testInstance: TestInstance): Instance | Container {
+    return testInstance.instance;
+  }
+
+  /** @internal */
   static getRefValue(instance: Instance): object | null {
     const cached = refValueMap.get(instance);
     if (cached !== undefined) {
@@ -166,4 +171,20 @@ function getTestNodeForInstance(instance: Instance | TextInstance): TestNode {
     case Tag.Instance:
       return TestInstance.fromInstance(instance);
   }
+}
+
+/**
+ * @internal Resolves a `TestInstance`, or the ref value of a host element, to its host node.
+ * Returns `undefined` for anything else.
+ */
+export function resolveHostNode(value: unknown): Instance | Container | undefined {
+  if (value instanceof TestInstance) {
+    return TestInstance.getHostNode(value);
+  }
+
+  if ((typeof value === "object" && value !== null) || typeof value === "function") {
+    return nodeToInstanceMap.get(value);
+  }
+
+  return undefined;
 }
