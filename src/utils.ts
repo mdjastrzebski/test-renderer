@@ -1,3 +1,7 @@
+import { Tag } from "./constants";
+import type { InternalNode } from "./reconciler";
+import { isRootContainer } from "./reconciler/utils";
+
 export function formatComponentList(names: string[]): string {
   if (names.length === 0) {
     return "";
@@ -27,4 +31,24 @@ export function describeValue(value: unknown): string {
   }
 
   return `a ${typeof value}`;
+}
+
+export function describeArgument(value: unknown, node: InternalNode | undefined): string {
+  if (isRootContainer(node)) {
+    return "root.container";
+  }
+
+  if (node?.tag === Tag.Instance) {
+    return `an element (<${node.type}>)`;
+  }
+
+  return describeValue(value);
+}
+
+export function formatTextOutsideTextComponentMessage(
+  text: string,
+  componentTypes: string[],
+  parentType: string,
+): string {
+  return `Invariant Violation: Text strings must be rendered within a ${formatComponentList(componentTypes)} component. Detected attempt to render "${text}" string within a <${parentType}> component.`;
 }

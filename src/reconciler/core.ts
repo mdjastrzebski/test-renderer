@@ -3,7 +3,7 @@ import type { Fiber } from "react-reconciler";
 import { Tag } from "../constants";
 import { mark, measureEnd, measureStart } from "../performance";
 import { TestInstance } from "../test-instance";
-import { formatComponentList } from "../utils";
+import { formatTextOutsideTextComponentMessage } from "../utils";
 import type {
   Container,
   HostContext,
@@ -77,11 +77,7 @@ export const coreHostConfig = {
       const componentTypes = root.config.publicTextComponentTypes ?? root.config.textComponentTypes;
 
       throw new Error(
-        `Invariant Violation: Text strings must be rendered within a ${formatComponentList(
-          componentTypes,
-        )} component. Detected attempt to render "${text}" string within a <${
-          hostContext.type
-        }> component.`,
+        formatTextOutsideTextComponentMessage(text, componentTypes, hostContext.type),
       );
     }
 

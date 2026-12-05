@@ -1,12 +1,12 @@
 import type { ReactNode, ReactPortal } from "react";
 
 import { Tag } from "./constants";
-import type { Container } from "./reconciler";
+import type { Container, InternalNode } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { isChildContainer, isRootContainer } from "./reconciler/utils";
 import type { TestInstance } from "./test-instance";
 import { resolveInternalNode } from "./test-instance";
-import { describeValue } from "./utils";
+import { describeArgument } from "./utils";
 
 /**
  * Renders `children` into `target`, a child container from `createContainer`. React semantics
@@ -42,19 +42,19 @@ function resolvePortalTarget(target: unknown): Container {
     return node;
   }
 
-  let received = describeValue(target);
-  let hint = "";
+  throw new TypeError(
+    `createPortal(...): target must be a child container from createContainer, but received ${describeArgument(target, node)}.${describePortalTargetHint(node)}`,
+  );
+}
+
+function describePortalTargetHint(node: InternalNode | undefined): string {
   if (isRootContainer(node)) {
-    received = "root.container";
-    hint =
-      " Attach a child container to root.container with attachContainer and portal into the container.";
-  } else if (node?.tag === Tag.Instance) {
-    received = `an element (<${node.type}>)`;
-    hint =
-      " Attach a child container to the element with attachContainer and portal into the container.";
+    return " Attach a child container to root.container with attachContainer and portal into the container.";
   }
 
-  throw new TypeError(
-    `createPortal(...): target must be a child container from createContainer, but received ${received}.${hint}`,
-  );
+  if (node?.tag === Tag.Instance) {
+    return " Attach a child container to the element with attachContainer and portal into the container.";
+  }
+
+  return "";
 }

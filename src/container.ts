@@ -11,7 +11,7 @@ import {
   isChildContainer,
 } from "./reconciler/utils";
 import { resolveInternalNode, TestInstance } from "./test-instance";
-import { describeValue } from "./utils";
+import { describeArgument, describeValue } from "./utils";
 
 /**
  * Creates a child container: a view React does not manage, such as a cell of a native list, into
@@ -73,23 +73,11 @@ function resolveChildContainer(container: unknown, method: string): Container {
   const node = container instanceof TestInstance ? resolveInternalNode(container) : undefined;
   if (!isChildContainer(node)) {
     throw new TypeError(
-      `${method}: container must be a child container from createContainer, but received ${describeContainerArgument(container, node)}.`,
+      `${method}: container must be a child container from createContainer, but received ${describeArgument(container, node)}.`,
     );
   }
 
   return node;
-}
-
-function describeContainerArgument(value: unknown, node: Container | Instance | undefined): string {
-  if (node?.tag === Tag.Container) {
-    return "root.container";
-  }
-
-  if (node?.tag === Tag.Instance) {
-    return `an element (<${node.type}>)`;
-  }
-
-  return describeValue(value);
 }
 
 function resolveAttachParent(parent: unknown): Container | Instance {
