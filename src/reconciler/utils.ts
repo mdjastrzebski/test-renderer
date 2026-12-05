@@ -1,12 +1,5 @@
 import { CONTAINER_TYPE, Tag } from "../constants";
-import type {
-  Container,
-  HostContainer,
-  HostNode,
-  Instance,
-  ReconcilerConfig,
-  TextInstance,
-} from "./types";
+import type { Container, HostNode, Instance, ReconcilerConfig, TextInstance } from "./types";
 
 /**
  * Maps public nodes handed to user code (`TestInstance`, scope instances) back to the host
@@ -15,15 +8,8 @@ import type {
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
 
 /**
- * Host nodes that a portal placed into their parent. A parent's children list its own React
- * children first, then its attached native containers, then portal children, so each group can
- * change without moving the others.
- */
-const portalChildren = new WeakSet<Instance | TextInstance>();
-
-/**
- * Root containers that have been unmounted. Portals into their nodes, and attaching native
- * containers to them, are rejected.
+ * Root containers that have been unmounted. Portals into their native containers, and attaching
+ * native containers to their nodes, are rejected.
  */
 export const unmountedRoots = new WeakSet<Container>();
 
@@ -106,19 +92,12 @@ export function markRootUnmounted(rootContainer: Container): void {
 }
 
 /**
- * Resolves a `containerInfo` React passed in to the node whose children it changes.
- */
-export function getContainerTarget(container: HostContainer): Container | Instance {
-  return container.tag === Tag.PortalContainer ? container.target : container;
-}
-
-/**
  * Resolves a `containerInfo` React passed in, or a host node, to the root container whose config
- * applies. A native container target has a root by the time React creates the portal's children:
- * `getRootHostContext` binds it when React enters the portal.
+ * applies. A native container a portal renders into has a root by the time React creates the
+ * portal's children: `getRootHostContext` binds it when React enters the portal.
  */
-export function getRootContainer(node: HostContainer | Instance): Container {
-  const rootContainer = (node.tag === Tag.PortalContainer ? node.target : node).rootContainer;
+export function getRootContainer(node: Container | Instance): Container {
+  const rootContainer = node.rootContainer;
   if (rootContainer === null) {
     throw new Error("Internal error: the node has no root yet.");
   }
@@ -127,8 +106,8 @@ export function getRootContainer(node: HostContainer | Instance): Container {
 }
 
 /**
- * Adds the child after the parent's own children (before any attached containers and portal
- * children), moving it if it is already there.
+ * Adds the child after the parent's own children (before any attached containers), moving it if it
+ * is already there. A native container holds only portal children, so there it goes last.
  */
 export function appendChildToParent(
   parentInstance: Container | Instance,
@@ -143,7 +122,7 @@ export function appendChildToParent(
   child.parent = parentInstance;
 
   let insertIndex = children.length;
-  while (insertIndex > 0 && !isOwnChild(children[insertIndex - 1])) {
+  while (insertIndex > 0 && children[insertIndex - 1].tag === Tag.Container) {
     insertIndex--;
   }
 
@@ -152,23 +131,6 @@ export function appendChildToParent(
   } else {
     children.splice(insertIndex, 0, child);
   }
-}
-
-/**
- * Adds a portal child at the end of the target's children, moving it if it is already there.
- */
-export function appendPortalChildToParent(
-  parentInstance: Container | Instance,
-  child: Instance | TextInstance,
-): void {
-  const index = parentInstance.children.indexOf(child);
-  if (index !== -1) {
-    parentInstance.children.splice(index, 1);
-  }
-
-  child.parent = parentInstance;
-  portalChildren.add(child);
-  parentInstance.children.push(child);
 }
 
 /**
@@ -193,18 +155,6 @@ export function insertBeforeChild(
 }
 
 /**
- * Places a portal child before `beforeChild`, another portal child of the same parent.
- */
-export function insertPortalChildBefore(
-  parentInstance: Container | Instance,
-  child: Instance | TextInstance,
-  beforeChild: Instance | TextInstance,
-): void {
-  portalChildren.add(child);
-  insertBeforeChild(parentInstance, child, beforeChild);
-}
-
-/**
  * Removes the child from the parent's list of children, and marks it and its React subtree as
  * deleted.
  *
@@ -225,16 +175,16 @@ export function removeChildFromParent(
 }
 
 /**
- * Removes the container's own children, keeping its attached containers and the children portals
- * placed into it: their portals remove them.
+ * Removes the container's own React children, keeping its attached containers: test code attached
+ * them, not React.
  */
 export function clearOwnChildren(container: Container): void {
   const kept: HostNode[] = [];
   for (const child of container.children) {
-    if (isOwnChild(child)) {
-      child.parent = null;
-    } else {
+    if (child.tag === Tag.Container) {
       kept.push(child);
+    } else {
+      child.parent = null;
     }
   }
 
@@ -259,17 +209,12 @@ export function attachContainerToParent(
   detachContainerFromParent(container);
 
   const children = parent.children;
-  let start = 0;
-  while (start < children.length && isOwnChild(children[start])) {
-    start++;
+  let start = children.length;
+  while (start > 0 && children[start - 1].tag === Tag.Container) {
+    start--;
   }
 
-  let end = start;
-  while (end < children.length && children[end].tag === Tag.Container) {
-    end++;
-  }
-
-  children.splice(index === undefined ? end : start + index, 0, container);
+  children.splice(index === undefined ? children.length : start + index, 0, container);
   container.parent = parent;
 
   const rootContainer = getRootContainer(container);
@@ -300,8 +245,8 @@ export function detachContainerFromParent(container: Container): void {
 }
 
 /**
- * Marks the instance and its own React children, recursively, as deleted. Attached containers and
- * portal children are skipped: React doesn't delete them with the node they're in.
+ * Marks the instance and its own React children, recursively, as deleted. Attached containers are
+ * skipped: React doesn't delete them, or the portal children in them, with the node they're in.
  */
 function markDeleted(node: Instance | TextInstance): void {
   if (node.tag === Tag.Text) {
@@ -310,18 +255,10 @@ function markDeleted(node: Instance | TextInstance): void {
 
   deletedInstances.add(node);
   for (const child of node.children) {
-    if (child.tag !== Tag.Container && isOwnChild(child)) {
+    if (child.tag !== Tag.Container) {
       markDeleted(child);
     }
   }
-}
-
-/**
- * Whether the node is one of its parent's own React children, not an attached container or a
- * portal child.
- */
-function isOwnChild(node: HostNode): boolean {
-  return node.tag !== Tag.Container && !portalChildren.has(node);
 }
 
 export function formatInstanceType(instance: Instance | TextInstance): string {

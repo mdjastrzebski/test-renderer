@@ -6,7 +6,6 @@ import { TestInstance } from "../test-instance";
 import { formatComponentList } from "../utils";
 import type {
   Container,
-  HostContainer,
   HostContext,
   Instance,
   Props,
@@ -21,6 +20,7 @@ import {
   deletedInstances,
   formatInstanceType,
   getRootContainer,
+  isRootContainer,
   nodeToInstanceMap,
 } from "./utils";
 
@@ -91,7 +91,7 @@ export const coreHostConfig = {
   createInstance(
     type: Type,
     props: Props,
-    rootContainer: HostContainer,
+    rootContainer: Container,
     _hostContext: HostContext,
     internalHandle: Fiber,
   ): Instance {
@@ -118,7 +118,7 @@ export const coreHostConfig = {
    */
   createTextInstance(
     text: string,
-    hostContainer: HostContainer,
+    hostContainer: Container,
     hostContext: HostContext,
     _internalHandle: Fiber,
   ): TextInstance {
@@ -225,24 +225,20 @@ export const coreHostConfig = {
    * This method happens **in the render phase**. Do not mutate the tree from it.
    *
    * React calls it for the root when a render starts and for each portal it enters, so this is
-   * where a native container target with no root yet joins the rendering root, and a portal into
-   * another root's node is rejected. Only that metadata changes here, not the tree.
+   * where a native container a portal renders into joins the rendering root if it has no root yet,
+   * and a portal into another root's container is rejected. Only that metadata changes here, not
+   * the tree.
    */
-  getRootHostContext(container: HostContainer): HostContext {
+  getRootHostContext(container: Container): HostContext {
     mark("reconciler/getRootHostContext");
 
-    if (container.tag === Tag.Container) {
+    if (isRootContainer(container)) {
       renderingRootContainer = container;
     } else if (renderingRootContainer !== null) {
-      const target = container.target;
-      if (target.tag === Tag.Container) {
-        // A native container with no root yet joins the root rendering a portal into it.
-        bindContainerToRoot(target, renderingRootContainer);
-      }
-
+      bindContainerToRoot(container, renderingRootContainer);
       if (getRootContainer(container) !== renderingRootContainer) {
         throw new Error(
-          "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
+          "createPortal(...): the target belongs to a different root. Portal into a native container of the root rendering the portal.",
         );
       }
     }
@@ -314,7 +310,7 @@ export const coreHostConfig = {
    *
    * Even if you don't want to do anything here, you need to return `null` from it.
    */
-  prepareForCommit(_containerInfo: HostContainer) {
+  prepareForCommit(_containerInfo: Container) {
     mark("reconciler/prepareForCommit");
     measureStart("react/commit");
 
@@ -329,7 +325,7 @@ export const coreHostConfig = {
    *
    * You can leave it empty.
    */
-  resetAfterCommit(_containerInfo: HostContainer): void {
+  resetAfterCommit(_containerInfo: Container): void {
     measureEnd("react/commit");
     mark("reconciler/resetAfterCommit");
   },
@@ -339,9 +335,10 @@ export const coreHostConfig = {
    *
    * This method is called for a container that's used as a portal target. Usually you can leave it empty.
    *
-   * Nothing to prepare: `appendChildToContainer` and friends place portal children into the target.
+   * Nothing to prepare: `appendChildToContainer` and friends place portal children into the native
+   * container.
    */
-  preparePortalMount(_containerInfo: HostContainer): void {
+  preparePortalMount(_containerInfo: Container): void {
     mark("reconciler/preparePortalMount");
   },
 

@@ -25,7 +25,8 @@ export type ReconcilerConfig = {
  * so it renders as `<>{...}</>`. It has no parent and is its own `rootContainer`.
  *
  * Native containers come from `createContainer`. Test code attaches them under host nodes, and
- * React content reaches them only through portals. A native container starts without a root
+ * React content reaches them only through portals: `createPortal` hands React the native container
+ * itself as the portal's `containerInfo`, so a native container holds only portal children. A native container starts without a root
  * (`rootContainer` is `null`) and joins one the first time it is attached or a portal renders
  * into it. It keeps that root, and its `config` is that root's config.
  */
@@ -42,22 +43,6 @@ export type Container = {
 
 /** A node in a parent's `children`: an element, a text node, or an attached native container. */
 export type HostNode = Instance | TextInstance | Container;
-
-/**
- * What `createPortal` hands React as the portal's `containerInfo`. React passes it to the
- * container methods (`appendChildToContainer` and friends), which change `target.children`, and as
- * `rootContainer` to every host node created inside the portal.
- *
- * There is one per target, so re-rendering a portal keeps the same `containerInfo` and React does
- * not remount its content.
- */
-export type PortalContainer = {
-  tag: typeof Tag.PortalContainer;
-  target: Container | Instance;
-};
-
-/** Any `containerInfo` React passes to the host config: a root container or a portal target. */
-export type HostContainer = Container | PortalContainer;
 
 export type Instance = {
   tag: typeof Tag.Instance;
@@ -145,7 +130,7 @@ export type RunningViewTransition = {
 export type TestHostConfig = ReactReconciler.HostConfig<
   Type,
   Props,
-  HostContainer,
+  Container,
   Instance,
   TextInstance,
   ActivityInstance,

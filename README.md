@@ -106,7 +106,7 @@ The full options table, along with the `TestInstance` and `QueryOptions` APIs, i
 
 ### `createPortal(children, target, key?)`
 
-Renders `children` into `target`, a host element, a native container or `root.container` of the same root (or the value its ref received from `createRefValue`). Portal content is part of the root's tree, so `queryAll`, `toJSON()` and `parent` reach it. `parent` follows the host tree: a row portaled into a cell has the cell as its `parent`. See the [API Reference](./docs/api.md#createportalchildren-target-key).
+Renders `children` into `target`, a native container from `createContainer`. For now, `createPortal` accepts only native containers: to render into an element or `root.container`, attach a native container to it and portal into the container. Once the container is attached, portal content is part of the root's tree, so `queryAll`, `toJSON()` and `parent` reach it. `parent` follows the host tree: a row portaled into a cell has the cell as its `parent`. See the [API Reference](./docs/api.md#createportalchildren-target-key).
 
 ### `createContainer(type, props?)`, `attachContainer(container, parent, index?)`, `detachContainer(container)`
 
