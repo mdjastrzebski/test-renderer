@@ -1,5 +1,6 @@
 import { Tag } from "./constants";
 import type { Container, HostNode, Instance, TextInstance } from "./reconciler";
+import { isRootContainer } from "./reconciler/utils";
 
 /** A node in the JSON representation - either a JsonElement or a text string. */
 export type JsonNode = JsonElement | string;
@@ -24,7 +25,7 @@ export function containerToJson(container: Container): JsonElement {
 
   return {
     type: container.type,
-    props: restProps,
+    props: isRootContainer(container) ? {} : restProps,
     children: childrenToJson(container.children),
     $$typeof: Symbol.for("react.test.json"),
   };

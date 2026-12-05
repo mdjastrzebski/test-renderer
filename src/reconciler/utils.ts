@@ -73,7 +73,12 @@ export function createNativeContainer(type: string, props: Record<string, unknow
   };
 }
 
-/** Whether the container is a native container, not a root container. */
+/** Whether the node is a root container: the container React renders into. */
+export function isRootContainer(node: HostNode | undefined): node is Container {
+  return node?.tag === Tag.Container && node.rootContainer === node;
+}
+
+/** Whether the node is a native container, not a root container. */
 export function isNativeContainer(node: HostNode | undefined): node is Container {
   return node?.tag === Tag.Container && node.rootContainer !== node;
 }
