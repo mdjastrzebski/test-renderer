@@ -151,8 +151,22 @@ function addTypeMembers(startsByFile, typeNode) {
   }
 }
 
+function isNonPublicMember(member) {
+  return (
+    ts.canHaveModifiers(member) &&
+    (ts.getModifiers(member) ?? []).some(
+      (modifier) =>
+        modifier.kind === ts.SyntaxKind.PrivateKeyword ||
+        modifier.kind === ts.SyntaxKind.ProtectedKeyword,
+    )
+  );
+}
+
 function addMembers(startsByFile, members) {
   for (const member of members) {
+    if (isNonPublicMember(member)) {
+      continue;
+    }
     addStart(startsByFile, member);
     addSignatureMembers(startsByFile, member);
   }
