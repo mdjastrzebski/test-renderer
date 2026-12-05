@@ -35,14 +35,7 @@ export function createPortal(
     throw new Error("createPortal(...): the target belongs to a root that has been unmounted.");
   }
 
-  // @types/react-reconciler declares its own `ReactPortal`; React's is what JSX accepts, and the
-  // type `react-dom`'s `createPortal` returns.
-  return TestReconciler.createPortal(
-    children,
-    container,
-    null,
-    key ?? null,
-  ) as unknown as ReactPortal;
+  return TestReconciler.createPortal(children, container, null, key ?? null);
 }
 
 function resolvePortalTarget(target: unknown): Container {
