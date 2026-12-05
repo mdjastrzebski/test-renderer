@@ -54,7 +54,7 @@ Instead of producing a DOM tree or a native view hierarchy, the renderer builds 
   - A **`TestInstance`**: represents a host element such as `div` or `View`
   - A plain **`string`**: represents a text node
 - The root is accessible via `root.container`, a `TestInstance` whose `type` is an empty string
-- [Native containers](./docs/api.md#createcontainertype-props-attachcontainer-detachcontainer) are `TestInstance`s too: once attached, they show up in the tree like elements
+- [Child containers](./docs/api.md#createcontainertype-props-attachcontainer-detachcontainer) are `TestInstance`s too: once attached, they show up in the tree like elements
 - `TestInstance` nodes are traversable and queryable; see the [`TestInstance`](./docs/api.md#testinstance) API
 
 ## JSON Output Tree
@@ -106,11 +106,11 @@ The full options table, along with the `TestInstance` and `QueryOptions` APIs, i
 
 ### `createPortal(children, target, key?)`
 
-Renders `children` into `target`, a native container from `createContainer`. For now, `createPortal` accepts only native containers: to render into an element or `root.container`, attach a native container to it and portal into the container. Once the container is attached, portal content is part of the root's tree, so `queryAll`, `toJSON()` and `parent` reach it. `parent` follows the host tree: a row portaled into a cell has the cell as its `parent`. See the [API Reference](./docs/api.md#createportalchildren-target-key).
+Renders `children` into `target`, a child container from `createContainer`. For now, `createPortal` accepts only child containers: to render into an element or `root.container`, attach a child container to it and portal into the container. Once the container is attached, portal content is part of the root's tree, so `queryAll`, `toJSON()` and `parent` reach it. `parent` follows the host tree: a row portaled into a cell has the cell as its `parent`. See the [API Reference](./docs/api.md#createportalchildren-target-key).
 
 ### `createContainer(type, props?)`, `attachContainer(container, parent, index?)`, `detachContainer(container)`
 
-Creates a native container: a view React does not manage, such as a cell of a native list, into which React renders through `createPortal`. It needs no root: it joins one when it's first attached or rendered into. The container is a `TestInstance` with no fiber; `attachContainer` attaches or moves it under a host element (or `root.container`), and `detachContainer` takes it out of the tree. See the [API Reference](./docs/api.md#createcontainertype-props-attachcontainer-detachcontainer).
+Creates a child container: a view React does not manage, such as a cell of a native list, into which React renders through `createPortal`. It needs no root: it joins one when it's first attached or rendered into. The container is a `TestInstance` with no fiber; `attachContainer` attaches or moves it under a host element (or `root.container`), and `detachContainer` takes it out of the tree. See the [API Reference](./docs/api.md#createcontainertype-props-attachcontainer-detachcontainer).
 
 ### `flushSync(fn)`
 

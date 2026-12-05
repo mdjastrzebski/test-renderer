@@ -596,7 +596,7 @@ test("attachContainer accepts a TestInstance or an element's ref value as the pa
   );
 });
 
-test("native containers are TestInstances in the tree, like root.container", async () => {
+test("child containers are TestInstances in the tree, like root.container", async () => {
   const root = createRoot();
   await renderWithAct(root, <list />);
   const list = findOne(root, "list");
@@ -614,7 +614,7 @@ test("native containers are TestInstances in the tree, like root.container", asy
   expect(cell.parent).toBe(list);
 });
 
-test("attachContainer and detachContainer only accept native containers", async () => {
+test("attachContainer and detachContainer only accept child containers", async () => {
   const root = createRoot();
   await renderWithAct(root, <list />);
   const list = findOne(root, "list");
@@ -622,12 +622,12 @@ test("attachContainer and detachContainer only accept native containers", async 
   expect(() => {
     attachContainer(root.container, list);
   }).toThrow(
-    "attachContainer(...): container must be a native container from createContainer, but received root.container.",
+    "attachContainer(...): container must be a child container from createContainer, but received root.container.",
   );
   expect(() => {
     detachContainer(list);
   }).toThrow(
-    "detachContainer(...): container must be a native container from createContainer, but received an element (<list>).",
+    "detachContainer(...): container must be a child container from createContainer, but received an element (<list>).",
   );
   expect(() => {
     detachContainer({} as TestInstance);
@@ -830,7 +830,7 @@ test("a portal into another root's container is rejected", async () => {
 
   const root = createRoot({ onUncaughtError: jest.fn() });
   await expect(renderWithAct(root, <>{createPortal(<li />, cell)}</>)).rejects.toThrow(
-    "createPortal(...): the target belongs to a different root. Portal into a native container of the root rendering the portal.",
+    "createPortal(...): the target belongs to a different root. Portal into a child container of the root rendering the portal.",
   );
   expect(
     await getRejectionClass(renderWithAct(root, <>{createPortal(<li id="again" />, cell)}</>)),

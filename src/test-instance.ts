@@ -17,7 +17,7 @@ const refValuesBeingCreated = new WeakSet<Instance>();
 
 /**
  * Represents a host node in the test renderer tree: an element React manages, or a container React
- * renders into but doesn't manage (`root.container`, or a native container from
+ * renders into but doesn't manage (`root.container`, or a child container from
  * `createContainer`). Containers have no fiber. Provides a DOM-like API for querying and
  * inspecting rendered components.
  */
@@ -30,7 +30,7 @@ export class TestInstance {
 
   /**
    * The element type (e.g., "div", "span"). Empty string for the root container, and the type
-   * passed to `createContainer` for a native container.
+   * passed to `createContainer` for a child container.
    */
   get type(): string {
     return this.instance.type;
@@ -38,7 +38,7 @@ export class TestInstance {
 
   /**
    * The element's props object. Empty for the root container, and the props passed to
-   * `createContainer` for a native container.
+   * `createContainer` for a child container.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   get props(): Record<string, any> {
@@ -46,7 +46,7 @@ export class TestInstance {
   }
 
   /**
-   * The parent element or container. `null` for the root container and for a detached native
+   * The parent element or container. `null` for the root container and for a detached child
    * container: each is the root of its own tree.
    */
   get parent(): TestInstance | null {
@@ -59,7 +59,7 @@ export class TestInstance {
   }
 
   /**
-   * Array of child nodes (elements, attached native containers and text strings). Hidden children
+   * Array of child nodes (elements, attached child containers and text strings). Hidden children
    * are excluded by default.
    */
   get children(): TestNode[] {

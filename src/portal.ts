@@ -3,24 +3,24 @@ import type { ReactNode, ReactPortal } from "react";
 import { Tag } from "./constants";
 import type { Container } from "./reconciler";
 import { TestReconciler } from "./reconciler";
-import { isNativeContainer, isRootContainer } from "./reconciler/utils";
+import { isChildContainer, isRootContainer } from "./reconciler/utils";
 import type { TestInstance } from "./test-instance";
 import { resolveInternalNode } from "./test-instance";
 import { describeValue } from "./utils";
 
 /**
- * Renders `children` into `target`, a native container from `createContainer`. React semantics
+ * Renders `children` into `target`, a child container from `createContainer`. React semantics
  * (context, state, effects) follow the portal's position in the React tree, while its host nodes
  * become children of `target`.
  *
  * Several portals into one container appear in the order they mounted; a child a portal adds later
  * goes to the end of the container.
  *
- * To render into an element or `root.container`, attach a native container to it with
+ * To render into an element or `root.container`, attach a child container to it with
  * `attachContainer` and portal into the container.
  *
  * @param children - What to render into the target.
- * @param target - A native container from `createContainer`.
+ * @param target - A child container from `createContainer`.
  * @param key - Optional key for the portal. Changing it remounts the portal's content.
  */
 export function createPortal(
@@ -38,7 +38,7 @@ export function createPortal(
 
 function resolvePortalTarget(target: unknown): Container {
   const node = resolveInternalNode(target);
-  if (isNativeContainer(node)) {
+  if (isChildContainer(node)) {
     return node;
   }
 
@@ -47,14 +47,14 @@ function resolvePortalTarget(target: unknown): Container {
   if (isRootContainer(node)) {
     received = "root.container";
     hint =
-      " Attach a native container to root.container with attachContainer and portal into the container.";
+      " Attach a child container to root.container with attachContainer and portal into the container.";
   } else if (node?.tag === Tag.Instance) {
     received = `an element (<${node.type}>)`;
     hint =
-      " Attach a native container to the element with attachContainer and portal into the container.";
+      " Attach a child container to the element with attachContainer and portal into the container.";
   }
 
   throw new TypeError(
-    `createPortal(...): target must be a native container from createContainer, but received ${received}.${hint}`,
+    `createPortal(...): target must be a child container from createContainer, but received ${received}.${hint}`,
   );
 }
