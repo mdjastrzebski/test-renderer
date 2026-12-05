@@ -1,10 +1,10 @@
 import { isValidElement, type ReactElement } from "react";
 import { ConcurrentRoot } from "react-reconciler/constants.js";
 
-import { Tag } from "./constants";
 import { measureEnd, measureStart } from "./performance";
 import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
+import { createRootContainer } from "./reconciler/utils";
 import { TestInstance } from "./test-instance";
 
 const defaultOnUncaughtError = (error: unknown, errorInfo: ErrorInfo) => {
@@ -92,18 +92,12 @@ export type Root = {
 export function createRoot(options?: RootOptions): Root {
   measureStart("createRoot");
 
-  let container: Container | null = {
-    tag: Tag.Container,
-    parent: null,
-    children: [],
-    isHidden: false,
-    config: {
-      textComponentTypes: options?.textComponentTypes,
-      publicTextComponentTypes: options?.publicTextComponentTypes,
-      transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
-      createRefValue: options?.createRefValue,
-    },
-  };
+  let container: Container | null = createRootContainer({
+    textComponentTypes: options?.textComponentTypes,
+    publicTextComponentTypes: options?.publicTextComponentTypes,
+    transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
+    createRefValue: options?.createRefValue,
+  });
 
   const hydrationCallbacks = null;
   const concurrentUpdatesByDefaultOverride = false;

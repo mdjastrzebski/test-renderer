@@ -1,7 +1,19 @@
-import { Tag } from "../constants";
-import type { Container, Instance, TextInstance } from "./types";
+import { CONTAINER_TYPE, Tag } from "../constants";
+import type { Container, Instance, ReconcilerConfig, TextInstance } from "./types";
 
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
+
+export function createRootContainer(config: ReconcilerConfig): Container {
+  return {
+    tag: Tag.Container,
+    type: CONTAINER_TYPE,
+    props: {},
+    parent: null,
+    children: [],
+    isHidden: false,
+    config,
+  };
+}
 
 function removeChildIfPresent(
   parentInstance: Container | Instance,

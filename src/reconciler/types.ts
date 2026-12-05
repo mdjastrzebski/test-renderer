@@ -18,8 +18,14 @@ export type ReconcilerConfig = {
   createRefValue?: CreateRefValue;
 };
 
+/**
+ * The root container: the view React renders into. Its `type` is `""` and its `props` are empty,
+ * so it renders as `<>{...}</>`.
+ */
 export type Container = {
   tag: typeof Tag.Container;
+  type: string;
+  props: Props;
   parent: null;
   children: Array<Instance | TextInstance>;
   isHidden: false;
