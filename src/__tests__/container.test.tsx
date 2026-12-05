@@ -19,6 +19,7 @@ import { mutationHostConfig } from "../reconciler/mutation";
 import { createRoot } from "../renderer";
 import type { TestInstance } from "../test-instance";
 import { resolveHostNode, TestInstance as TestInstanceClass } from "../test-instance";
+import { getErrorClass, getRejectionClass } from "../test-utils/errors";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 import type { JsonNode } from "../to-json";
 
@@ -451,6 +452,16 @@ test("containers stay attached to a parent React removed, attach rejects it, and
   expect(() => {
     attachContainer(cell, list, 0);
   }).toThrow("parent is an element React has removed.");
+  expect(
+    getErrorClass(() => {
+      attachContainer(other, list);
+    }),
+  ).toBe(Error);
+  expect(
+    getErrorClass(() => {
+      attachContainer(cell, list, 0);
+    }),
+  ).toBe(Error);
   expect(other.parent).toBeNull();
   expect(list.children).toEqual([cell]);
   attachContainer(other, root.container);
@@ -595,6 +606,21 @@ test("attachContainer and detachContainer only accept native containers", async 
   expect(() => {
     detachContainer({} as TestInstance);
   }).toThrow("but received an object ([object Object]).");
+  expect(
+    getErrorClass(() => {
+      attachContainer(root.container, list);
+    }),
+  ).toBe(TypeError);
+  expect(
+    getErrorClass(() => {
+      detachContainer(list);
+    }),
+  ).toBe(TypeError);
+  expect(
+    getErrorClass(() => {
+      detachContainer({} as TestInstance);
+    }),
+  ).toBe(TypeError);
 });
 
 test("attachContainer rejects invalid parents and indexes", async () => {
@@ -626,6 +652,13 @@ test("attachContainer rejects invalid parents and indexes", async () => {
   expect(() => {
     attachContainer(cell, "list" as unknown as object);
   }).toThrow("but received a string.");
+  for (const parent of [{}, null, "list"]) {
+    expect(
+      getErrorClass(() => {
+        attachContainer(cell, parent as object);
+      }),
+    ).toBe(TypeError);
+  }
 
   // Containers don't nest.
   const nesting =
@@ -639,6 +672,16 @@ test("attachContainer rejects invalid parents and indexes", async () => {
   expect(() => {
     attachContainer(cell, createContainer("cell"));
   }).toThrow(nesting);
+  expect(
+    getErrorClass(() => {
+      attachContainer(third, cell);
+    }),
+  ).toBe(TypeError);
+  expect(
+    getErrorClass(() => {
+      attachContainer(cell, cell);
+    }),
+  ).toBe(TypeError);
 
   const otherRoot = createRoot();
   await renderWithAct(otherRoot, <list />);
@@ -648,12 +691,27 @@ test("attachContainer rejects invalid parents and indexes", async () => {
   expect(() => {
     attachContainer(cell, otherRoot.container);
   }).toThrow("parent belongs to a different root.");
+  expect(
+    getErrorClass(() => {
+      attachContainer(cell, findOne(otherRoot, "list"));
+    }),
+  ).toBe(Error);
+  expect(
+    getErrorClass(() => {
+      attachContainer(cell, otherRoot.container);
+    }),
+  ).toBe(Error);
 
   expect(() => {
     attachContainer(cell, row);
   }).toThrow(
     "attachContainer(...): a container cannot be attached to itself or to one of its descendants.",
   );
+  expect(
+    getErrorClass(() => {
+      attachContainer(cell, row);
+    }),
+  ).toBe(Error);
 
   // `list` has two containers; excluding `cell`, the index goes from 0 to 1.
   for (const index of [-1, 2, 1.5, Number.NaN]) {
@@ -666,6 +724,18 @@ test("attachContainer rejects invalid parents and indexes", async () => {
   expect(() => {
     attachContainer(third, list, 3);
   }).toThrow("between 0 and 2");
+  for (const index of [-1, 2, 1.5, Number.NaN]) {
+    expect(
+      getErrorClass(() => {
+        attachContainer(cell, list, index);
+      }),
+    ).toBe(RangeError);
+  }
+  expect(
+    getErrorClass(() => {
+      attachContainer(third, list, 3);
+    }),
+  ).toBe(RangeError);
 
   // Nothing moved.
   expect(list.children).toEqual([cell, other]);
@@ -686,6 +756,11 @@ test("attachContainer throws after the root unmounts; detachContainer does nothi
   expect(() => {
     attachContainer(cell, list);
   }).toThrow("attachContainer(...): the container's root has been unmounted.");
+  expect(
+    getErrorClass(() => {
+      attachContainer(cell, list);
+    }),
+  ).toBe(Error);
   expect(cell.parent).toBeNull();
   expect(() => {
     detachContainer(cell);
@@ -695,6 +770,7 @@ test("attachContainer throws after the root unmounts; detachContainer does nothi
   expect(() => createPortal(<li />, cell)).toThrow(
     "createPortal(...): the target belongs to a root that has been unmounted.",
   );
+  expect(getErrorClass(() => createPortal(<li />, cell))).toBe(Error);
 });
 
 test("an effect cleanup can detach its cell during root.unmount()", async () => {
@@ -734,6 +810,9 @@ test("a portal into another root's container is rejected", async () => {
   await expect(renderWithAct(root, <>{createPortal(<li />, cell)}</>)).rejects.toThrow(
     "createPortal(...): the target belongs to a different root.",
   );
+  expect(
+    await getRejectionClass(renderWithAct(root, <>{createPortal(<li id="again" />, cell)}</>)),
+  ).toBe(Error);
   expect(cell.children).toEqual([]);
 });
 
@@ -946,4 +1025,9 @@ test("attaching a new container to an element of an unmounted root throws", asyn
   expect(() => {
     attachContainer(createContainer("cell"), list);
   }).toThrow("attachContainer(...): the parent's root has been unmounted.");
+  expect(
+    getErrorClass(() => {
+      attachContainer(createContainer("cell"), list);
+    }),
+  ).toBe(Error);
 });
