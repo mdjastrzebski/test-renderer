@@ -77,7 +77,7 @@ object to `TestHostConfig`.
     React uses `insertBefore` for reordering as well as insertion.
   - React calls `removeChild` only for the top-level removed node, so `removeChildFromParent`
     detaches just that node, sets `isDeleted` on it, and leaves the rest of the subtree to garbage
-    collection. An element is removed when it or an element ancestor up to the first container
+    collection. An element is deleted when it or an element ancestor up to the first container
     has `isDeleted`; `attachContainer` rejects such a parent.
   - `deepEqual` treats any two functions as equal: props carry a fresh inline callback every
     render, and callback identity is not rendered content. It uses plain loops instead of
