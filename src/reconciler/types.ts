@@ -2,6 +2,7 @@ import type ReactReconciler from "react-reconciler";
 import type { Fiber } from "react-reconciler";
 
 import type { Tag } from "../constants";
+import type { RootOptions } from "../renderer";
 import type { TestInstance } from "../test-instance";
 import type { JsonElement } from "../to-json";
 
@@ -11,16 +12,17 @@ export type TransformHiddenInstanceProps = (input: { props: Props; type: Type })
 
 export type CreateRefValue = (instance: TestInstance) => object | null | undefined;
 
-export type ReconcilerConfig = {
-  textComponentTypes?: string[];
-  publicTextComponentTypes?: string[];
-  transformHiddenInstanceProps?: TransformHiddenInstanceProps;
-  createRefValue?: CreateRefValue;
-};
+export type RootConfig = Pick<
+  RootOptions,
+  | "textComponentTypes"
+  | "publicTextComponentTypes"
+  | "transformHiddenInstanceProps"
+  | "createRefValue"
+>;
 
 export type InternalRoot = {
   container: Container;
-  config: ReconcilerConfig;
+  config: RootConfig;
   isUnmounted: boolean;
   attachedContainers: Set<Container>;
 };

@@ -4,7 +4,7 @@ import type {
   HostNode,
   Instance,
   InternalRoot,
-  ReconcilerConfig,
+  RootConfig,
   TextInstance,
 } from "./types";
 
@@ -12,7 +12,7 @@ export const nodeToInstanceMap = new WeakMap<object, Instance>();
 
 export const deletedInstances = new WeakSet<Instance>();
 
-export function createInternalRoot(config: ReconcilerConfig): InternalRoot {
+export function createInternalRoot(config: RootConfig): InternalRoot {
   const container: Container = {
     tag: Tag.Container,
     type: CONTAINER_TYPE,
