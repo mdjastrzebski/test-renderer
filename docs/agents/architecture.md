@@ -5,13 +5,22 @@ Key files:
 - `src/index.ts` is the public entry point and exports `createRoot` and the other public APIs.
 - `src/renderer.ts` creates renderer roots and coordinates public rendering APIs.
 - `src/reconciler/` defines the `react-reconciler` host config, split into functional slices.
-- `src/test-instance.ts` defines `TestInstance`, the main wrapper around rendered host nodes.
+- `src/test-instance.ts` defines `TestInstance`, the main wrapper around rendered host nodes: host
+  elements, the root container and native containers.
 - `src/portal.ts` defines `createPortal`. It hands React one `PortalContainer` per target as the
   portal's `containerInfo`; the container methods in `mutation.ts` resolve it to the target and
   place portal children after the target's own children (`portalChildren` in `reconciler/utils.ts`
   tells the two groups apart). `getRootHostContext` in `core.ts` records the root being rendered
   and rejects a portal into another root's node. Portal children's `parent` is the target (the
   host tree), not the component that rendered the portal.
+- `src/container.ts` defines the native container API: `createContainer`, `attachContainer` and
+  `detachContainer`, with argument resolution and the parent and index checks. A native container
+  is a `Container` like the root container, but it has no root until it's first attached or
+  rendered into (`bindContainerToRoot`, called from `attachContainer` and `getRootHostContext`).
+  The tree operations (`attachContainerToParent`, `detachContainerFromParent`) and the registries
+  (`unmountedRoots`, `deletedInstances`, attached containers per root, detached by
+  `markRootUnmounted` from `root.unmount()`) live in `reconciler/utils.ts`. Attached containers sit
+  between the parent's own children and its portal children, and they don't nest.
 - `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format.
 - `src/query-all.ts` contains tree traversal helpers used for querying.
 - `src/performance.ts` contains optional performance instrumentation.

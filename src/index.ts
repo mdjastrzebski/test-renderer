@@ -1,3 +1,4 @@
+export { attachContainer, createContainer, detachContainer } from "./container";
 export { createPortal } from "./portal";
 export { createRoot } from "./renderer";
 

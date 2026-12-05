@@ -6,7 +6,8 @@ All notable changes to `test-renderer` are documented in this file.
 
 ### Features
 
-- `createPortal` renders into host elements and `root.container`. Portal content is part of the root's tree: its `parent` is the target
+- `createPortal` renders into host elements, `root.container` and native containers. Portal content is part of the root's tree: its `parent` is the target
+- `createContainer(type, props?)` creates native containers: native views that hold React content, which test code attaches, moves and detaches with `attachContainer(container, parent, index?)` and `detachContainer(container)`. A container needs no root: it joins one when it's first attached or rendered into. Like `root.container`, a native container is a `TestInstance` with no fiber, and once attached it shows up in the tree like an element. Existing types and APIs don't change
 
 ## [1.3.0](https://github.com/mdjastrzebski/test-renderer/compare/v1.2.0...v1.3.0) (2026-09-17)
 

@@ -17,6 +17,8 @@ import type {
 } from "./types";
 import {
   appendChildToParent,
+  bindContainerToRoot,
+  deletedInstances,
   formatInstanceType,
   getRootContainer,
   nodeToInstanceMap,
@@ -223,20 +225,26 @@ export const coreHostConfig = {
    * This method happens **in the render phase**. Do not mutate the tree from it.
    *
    * React calls it for the root when a render starts and for each portal it enters, so this is
-   * where a portal into another root's node is rejected.
+   * where a native container target with no root yet joins the rendering root, and a portal into
+   * another root's node is rejected. Only that metadata changes here, not the tree.
    */
   getRootHostContext(container: HostContainer): HostContext {
     mark("reconciler/getRootHostContext");
 
     if (container.tag === Tag.Container) {
       renderingRootContainer = container;
-    } else if (
-      renderingRootContainer !== null &&
-      getRootContainer(container) !== renderingRootContainer
-    ) {
-      throw new Error(
-        "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
-      );
+    } else if (renderingRootContainer !== null) {
+      const target = container.target;
+      if (target.tag === Tag.Container) {
+        // A native container with no root yet joins the root rendering a portal into it.
+        bindContainerToRoot(target, renderingRootContainer);
+      }
+
+      if (getRootContainer(container) !== renderingRootContainer) {
+        throw new Error(
+          "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
+        );
+      }
     }
 
     return {
@@ -368,7 +376,9 @@ export const coreHostConfig = {
     return nodeToInstanceMap.get(scopeInstance) ?? null;
   },
 
-  detachDeletedInstance(_node: Instance): void {
+  detachDeletedInstance(node: Instance): void {
     mark("reconciler/detachDeletedInstance");
+
+    deletedInstances.add(node);
   },
 } satisfies Partial<TestHostConfig>;

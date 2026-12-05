@@ -3,7 +3,7 @@ import type { Fiber } from "react-reconciler";
 import { Tag } from "./constants";
 import type { QueryOptions } from "./query-all";
 import { queryAll } from "./query-all";
-import type { Container, Instance, TextInstance } from "./reconciler";
+import type { Container, Instance } from "./reconciler";
 import { nodeToInstanceMap } from "./reconciler/utils";
 import type { JsonElement } from "./to-json";
 import { containerToJson, instanceToJson } from "./to-json";
@@ -16,8 +16,10 @@ const refValueMap = new WeakMap<Instance, object | null>();
 const refValuesBeingCreated = new WeakSet<Instance>();
 
 /**
- * Represents a rendered host element in the test renderer tree.
- * Provides a DOM-like API for querying and inspecting rendered components.
+ * Represents a host node in the test renderer tree: an element React manages, or a container React
+ * renders into but doesn't manage (`root.container`, or a native container from
+ * `createContainer`). Containers have no fiber. Provides a DOM-like API for querying and
+ * inspecting rendered components.
  */
 export class TestInstance {
   private instance: Instance | Container;
@@ -26,18 +28,27 @@ export class TestInstance {
     this.instance = instance;
   }
 
-  /** The element type (e.g., "div", "span"). Empty string for container. */
+  /**
+   * The element type (e.g., "div", "span"). Empty string for the root container, and the type
+   * passed to `createContainer` for a native container.
+   */
   get type(): string {
     return this.instance.type;
   }
 
-  /** The element's props object. */
+  /**
+   * The element's props object. Empty for the root container, and the props passed to
+   * `createContainer` for a native container.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   get props(): Record<string, any> {
     return this.instance.props;
   }
 
-  /** The parent element, or null if this is the root container. */
+  /**
+   * The parent element or container. `null` for the root container and for a detached native
+   * container: each is the root of its own tree.
+   */
   get parent(): TestInstance | null {
     const parentInstance = this.instance.parent;
     if (parentInstance == null) {
@@ -47,16 +58,18 @@ export class TestInstance {
     return TestInstance.fromInstance(parentInstance);
   }
 
-  /** Array of child nodes (elements and text strings). Hidden children are excluded by default. */
+  /**
+   * Array of child nodes (elements, attached native containers and text strings). Hidden children
+   * are excluded by default.
+   */
   get children(): TestNode[] {
-    const container =
-      this.instance.tag === Tag.Container ? this.instance : this.instance.rootContainer;
-    const shouldExcludeHiddenChildren = container.config.transformHiddenInstanceProps == null;
+    // A native container with no root yet has no children, so its missing config doesn't matter.
+    const shouldExcludeHiddenChildren =
+      this.instance.rootContainer?.config.transformHiddenInstanceProps == null;
 
-    const result = this.instance.children
+    return this.instance.children
       .filter((child) => !child.isHidden || !shouldExcludeHiddenChildren)
-      .map((child) => getTestNodeForInstance(child));
-    return result;
+      .map((child) => (child.tag === Tag.Text ? child.text : TestInstance.fromInstance(child)));
   }
 
   /**
@@ -69,7 +82,7 @@ export class TestInstance {
    * ancestor copies, so ancestors' `memoizedProps` read this way can be stale. Resolve
    * the current copy at each step if you need up-to-date props.
    *
-   * @returns The Fiber node for this instance, or null if this is a container.
+   * @returns The Fiber node for this instance, or null for a container.
    */
   get unstable_fiber(): Fiber | null {
     return this.instance.tag === Tag.Instance ? this.instance.unstable_fiber : null;
@@ -77,7 +90,7 @@ export class TestInstance {
 
   /**
    * What a ref to this element receives: the `TestInstance` itself, or the value produced by the
-   * `createRefValue` root option. `null` for the container.
+   * `createRefValue` root option. `null` for a container.
    */
   get refValue(): object | null {
     return this.instance.tag === Tag.Instance ? TestInstance.getRefValue(this.instance) : null;
@@ -150,7 +163,7 @@ export class TestInstance {
     return refValue;
   }
 
-  /** @internal */
+  /** @internal Wraps a host element or container. */
   static fromInstance(instance: Instance | Container): TestInstance {
     const testInstance = instanceMap.get(instance);
     if (testInstance) {
@@ -160,16 +173,6 @@ export class TestInstance {
     const result = new TestInstance(instance);
     instanceMap.set(instance, result);
     return result;
-  }
-}
-
-function getTestNodeForInstance(instance: Instance | TextInstance): TestNode {
-  switch (instance.tag) {
-    case Tag.Text:
-      return instance.text;
-
-    case Tag.Instance:
-      return TestInstance.fromInstance(instance);
   }
 }
 
