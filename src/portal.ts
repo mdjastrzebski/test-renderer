@@ -29,7 +29,6 @@ export function createPortal(
   key?: string | null,
 ): ReactPortal {
   const container = resolvePortalTarget(target);
-  // `null` for a native container with no root yet: it joins one when React renders the portal.
   const rootContainer = container.rootContainer;
   if (rootContainer !== null && unmountedRoots.has(rootContainer)) {
     throw new Error("createPortal(...): the target belongs to a root that has been unmounted.");

@@ -28,7 +28,6 @@ type PortalHostProps = {
   portal?: ReactNode;
 };
 
-/** Renders a `<section>` element and portals `portal` into the native container `cell`. */
 function PortalHost({ cell, own, portal }: PortalHostProps) {
   return (
     <>
@@ -38,7 +37,6 @@ function PortalHost({ cell, own, portal }: PortalHostProps) {
   );
 }
 
-/** Runner-neutral rendering of `toJSON()` output; function props (refs) are left out. */
 function markup(instance: TestInstance): string {
   const json = instance.toJSON();
   return json == null ? "" : jsonToMarkup(json);
@@ -74,7 +72,6 @@ function getHost(root: ReturnType<typeof createRoot>): TestInstance {
   return host;
 }
 
-/** Renders `ui`, then attaches `cell` to the `<section>` it rendered. */
 async function renderAndAttach(
   root: ReturnType<typeof createRoot>,
   ui: ReactElement,
@@ -131,12 +128,9 @@ test("several portals into one container appear in mount order", async () => {
   await renderWithAct(root, <App firstRows={["a"]} showSecond />);
   expect(childIds(cell)).toEqual(["a", "second"]);
 
-  // Inserting before an existing row keeps the row inside its portal's range.
   await renderWithAct(root, <App firstRows={["b", "a"]} showSecond />);
   expect(childIds(cell)).toEqual(["b", "a", "second"]);
 
-  // Portal children are not grouped per portal: a row appended to the first portal goes to the
-  // end of the container, as in React DOM.
   await renderWithAct(root, <App firstRows={["b", "a", "c"]} showSecond />);
   expect(childIds(cell)).toEqual(["b", "a", "second", "c"]);
 
@@ -178,7 +172,6 @@ test("context, state, layout effects and ref callbacks work inside a portal", as
   await act(() => {
     setCount(1);
   });
-  // Updates change the container's child in place.
   expect(findByType(root, "li")[0]).toBe(row);
   expect(row.props).toMatchObject({ title: "dark", value: 1 });
   expect(layoutEffect).toHaveBeenLastCalledWith("dark:1");
@@ -231,7 +224,6 @@ test("elements inside a portal use the target root's config", async () => {
   expect(row.refValue).toBe(refCallback.mock.lastCall?.[0]);
   expect(createRefValue).toHaveBeenCalledWith(row);
 
-  // Raw text directly inside a portal follows the same rule as raw text at the root.
   await expect(
     renderWithAct(root, <PortalHost cell={cell} portal={<>Loose text</>} />),
   ).rejects.toThrow(
@@ -267,7 +259,6 @@ test("a portal under a suspended boundary is hidden like in React DOM", async ()
   const [row] = findByType(root, "li");
 
   await renderWithAct(root, <App suspend />);
-  // The portal content is hidden, not removed.
   expect(markup(root.container)).toBe("<><progress></progress></>");
   expect(cell.children).toEqual([]);
   expect(row.parent).toBe(cell);

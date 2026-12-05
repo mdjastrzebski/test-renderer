@@ -18,18 +18,6 @@ export type ReconcilerConfig = {
   createRefValue?: CreateRefValue;
 };
 
-/**
- * A view that holds React content but that React does not create or move.
- *
- * The root container is the one React renders into: its `type` is `""` and its `props` are empty,
- * so it renders as `<>{...}</>`. It has no parent and is its own `rootContainer`.
- *
- * Native containers come from `createContainer`. Test code attaches them under host nodes, and
- * React content reaches them only through portals: `createPortal` hands React the native container
- * itself as the portal's `containerInfo`, so a native container holds only portal children. A native container starts without a root
- * (`rootContainer` is `null`) and joins one the first time it is attached or a portal renders
- * into it. It keeps that root, and its `config` is that root's config.
- */
 export type Container = {
   tag: typeof Tag.Container;
   type: string;
@@ -41,7 +29,6 @@ export type Container = {
   config: ReconcilerConfig;
 };
 
-/** A node in a parent's `children`: an element, a text node, or an attached native container. */
 export type HostNode = Instance | TextInstance | Container;
 
 export type Instance = {

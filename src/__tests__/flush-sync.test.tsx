@@ -39,7 +39,6 @@ test("flushSync commits inside act() before act() ends and returns fn's result",
     expect(result).toBe(42);
     expect(textOf(root)).toEqual(["next"]);
 
-    // Without flushSync the update waits for act() to end.
     setValue("later");
     expect(textOf(root)).toEqual(["next"]);
   });
@@ -206,7 +205,6 @@ test("flushSync called during a render logs React's error, returns fn's result a
 
   expect(flushSyncThrew).toBe(false);
   expect(result).toBe(42);
-  // Nothing was flushed while React was rendering.
   expect(valueAfterFlushSync).toEqual(["initial"]);
   expect(consoleError).toHaveBeenCalledWith(
     expect.stringContaining("flushSync was called from inside a lifecycle method."),
@@ -247,7 +245,6 @@ test("flushSync that renders rows into a portal puts them in the target before r
 test("end to end: a native-list stand-in binds rows with flushSync into portal targets", async () => {
   const Theme = createContext("default");
 
-  /** Stand-in for a native list: it asks JS to bind rows into its cell after a commit. */
   class FakeNativeList {
     constructor(readonly cell: TestInstance) {}
     bindRows: ((ids: string[]) => void) | null = null;
@@ -301,7 +298,6 @@ test("end to end: a native-list stand-in binds rows with flushSync into portal t
 
   await act(() => {
     list.bindRows!(["a", "b", "c"]);
-    // The rows are there as soon as the bind step returns.
     expect(textOf(root)).toEqual(["a", "b", "c"]);
   });
 

@@ -42,7 +42,6 @@ export class TestInstance {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   get props(): Record<string, any> {
-    // A fresh object for the root container, so writes to it can't leak into later reads.
     return isRootContainer(this.instance) ? {} : this.instance.props;
   }
 
@@ -64,7 +63,6 @@ export class TestInstance {
    * are excluded by default.
    */
   get children(): TestNode[] {
-    // A native container with no root yet has no children, so its missing config doesn't matter.
     const shouldExcludeHiddenChildren =
       this.instance.rootContainer?.config.transformHiddenInstanceProps == null;
 
@@ -177,10 +175,6 @@ export class TestInstance {
   }
 }
 
-/**
- * @internal Resolves a `TestInstance`, or the ref value of a host element, to its host node.
- * Returns `undefined` for anything else.
- */
 export function resolveHostNode(value: unknown): Instance | Container | undefined {
   if (value instanceof TestInstance) {
     return TestInstance.getHostNode(value);

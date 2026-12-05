@@ -111,7 +111,6 @@ function resolveAttachParent(parent: unknown): Container | Instance {
 }
 
 function assertValidParent(container: Container, parentNode: Container | Instance): void {
-  // `parentNode` is an element or a root container, so it has a root.
   const parentRoot = getRootContainer(parentNode);
   if (container.rootContainer !== null && parentRoot !== container.rootContainer) {
     throw new Error("attachContainer(...): parent belongs to a different root.");

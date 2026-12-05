@@ -24,7 +24,10 @@ Key files:
   portal children.
 - `src/flush-sync.ts` defines `flushSync` on top of the reconciler's `flushSyncFromReconciler`,
   logging the same error as `react-dom` when it's called during a render or commit.
-- `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format.
+- `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format. The root
+  container renders as `<>{...}</>` (empty `type` and `props`) and a native container renders like
+  an element. Containers are never hidden: they are not React instances. `TestInstance.props`
+  returns a fresh object for the root container, so writes to it can't leak into later reads.
 - `src/query-all.ts` contains tree traversal helpers used for querying. `queryAll` collects matching
   descendants before testing the element itself, but returns the element first, so results stay in
   tree order (an element before its descendants). With `matchDeepestOnly`, an element is only
