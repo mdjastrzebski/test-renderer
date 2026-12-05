@@ -3,48 +3,96 @@ import ts from "typescript";
 
 const NO_COMMENTS_RULE_ID = "local/no-comments";
 const DISABLE_REASON_RULE_ID = "local/no-comments-disable-reason";
-const DISABLE_DIRECTIVE = /^eslint-disable(?:-next-line|-line)?(?:\s|$)/u;
-const ENABLE_DIRECTIVE = /^eslint-enable(?:\s|$)/u;
-const TS_DIRECTIVE = /^@ts-(?:expect-error|ignore|nocheck)(?:\s|$)/u;
-const TRIPLE_SLASH_REFERENCE = /^\/\s*<reference\s/u;
+const DIRECTIVE_LABEL = /^([a-z]+(?:-[a-z]+)*)(?:\s|$)/u;
 const DIRECTIVE_DESCRIPTION_SEPARATOR = /\s-{2,}\s/u;
+const ESLINT_DIRECTIVE_LABELS = new Set([
+  "eslint-disable",
+  "eslint-enable",
+  "eslint-disable-line",
+  "eslint-disable-next-line",
+]);
+const LINE_COMMENT_ESLINT_DIRECTIVE_LABELS = new Set([
+  "eslint-disable-line",
+  "eslint-disable-next-line",
+]);
+const TS_DIRECTIVE = /^@ts-(?:expect-error|ignore|nocheck)(?:\s|$)/u;
+const TRIPLE_SLASH_REFERENCE =
+  /^\/\s*<reference\s+(?:path|types|lib|no-default-lib)\s*=\s*(?:"[^"]*"|'[^']*')\s*\/>\s*$/u;
 
 const publicStartsByProgram = new WeakMap();
 
-function getDirectiveParts(comment) {
-  const text = comment.value.trim();
-  const [directive, ...description] = text.split(DIRECTIVE_DESCRIPTION_SEPARATOR);
-  return { directive: directive.trim(), description: description.join(" ").trim() };
+function parseEslintDirective(comment) {
+  if (comment.type === "Shebang") {
+    return undefined;
+  }
+
+  const separator = DIRECTIVE_DESCRIPTION_SEPARATOR.exec(comment.value);
+  const directivePart = (
+    separator === null ? comment.value : comment.value.slice(0, separator.index)
+  ).trim();
+  const description =
+    separator === null ? "" : comment.value.slice(separator.index + separator[0].length).trim();
+
+  const labelMatch = DIRECTIVE_LABEL.exec(directivePart);
+  if (labelMatch === null) {
+    return undefined;
+  }
+
+  const label = labelMatch[1];
+  if (!ESLINT_DIRECTIVE_LABELS.has(label)) {
+    return undefined;
+  }
+
+  if (comment.type === "Line" && !LINE_COMMENT_ESLINT_DIRECTIVE_LABELS.has(label)) {
+    return undefined;
+  }
+
+  const ruleIds = directivePart
+    .slice(label.length)
+    .split(",")
+    .map((ruleId) => ruleId.trim())
+    .filter((ruleId) => ruleId !== "");
+
+  return { label, ruleIds, description };
 }
 
 function isReasonlessDisableOfNoComments(comment) {
-  if (comment.type === "Shebang") {
+  const directive = parseEslintDirective(comment);
+  if (directive === undefined || directive.label === "eslint-enable") {
     return false;
   }
 
-  const { directive, description } = getDirectiveParts(comment);
-  if (!DISABLE_DIRECTIVE.test(directive) || description !== "") {
+  if (directive.description !== "") {
     return false;
   }
 
-  const ruleList = directive.replace(/^\S+/u, "").trim();
-  if (ruleList === "") {
-    return true;
-  }
-
-  return ruleList
-    .split(",")
-    .map((ruleId) => ruleId.trim())
-    .some((ruleId) => ruleId === NO_COMMENTS_RULE_ID || ruleId === DISABLE_REASON_RULE_ID);
+  return (
+    directive.ruleIds.length === 0 ||
+    directive.ruleIds.some(
+      (ruleId) => ruleId === NO_COMMENTS_RULE_ID || ruleId === DISABLE_REASON_RULE_ID,
+    )
+  );
 }
 
-function isToolDirective(comment) {
-  const text = comment.value.trim();
-  if (DISABLE_DIRECTIVE.test(text) || ENABLE_DIRECTIVE.test(text) || TS_DIRECTIVE.test(text)) {
+function isTripleSlashReference(comment, sourceCode) {
+  if (comment.type !== "Line" || !TRIPLE_SLASH_REFERENCE.test(comment.value)) {
+    return false;
+  }
+
+  const firstToken = sourceCode.ast.tokens[0];
+  return firstToken === undefined || comment.range[1] <= firstToken.range[0];
+}
+
+function isToolDirective(comment, sourceCode) {
+  if (parseEslintDirective(comment) !== undefined) {
     return true;
   }
 
-  return comment.type === "Line" && TRIPLE_SLASH_REFERENCE.test(comment.value);
+  if (TS_DIRECTIVE.test(comment.value.trim())) {
+    return true;
+  }
+
+  return isTripleSlashReference(comment, sourceCode);
 }
 
 function isJsDoc(comment) {
@@ -62,6 +110,13 @@ function addStart(startsByFile, node) {
   starts.add(node.getStart());
 }
 
+function addSignatureMembers(startsByFile, signature) {
+  for (const parameter of signature.parameters ?? []) {
+    addTypeMembers(startsByFile, parameter.type);
+  }
+  addTypeMembers(startsByFile, signature.type);
+}
+
 function addTypeMembers(startsByFile, typeNode) {
   if (typeNode === undefined) {
     return;
@@ -73,15 +128,33 @@ function addTypeMembers(startsByFile, typeNode) {
     for (const type of typeNode.types) {
       addTypeMembers(startsByFile, type);
     }
-  } else if (ts.isParenthesizedTypeNode(typeNode)) {
+  } else if (
+    ts.isParenthesizedTypeNode(typeNode) ||
+    ts.isTypeOperatorNode(typeNode) ||
+    ts.isNamedTupleMember(typeNode) ||
+    ts.isOptionalTypeNode(typeNode) ||
+    ts.isRestTypeNode(typeNode)
+  ) {
     addTypeMembers(startsByFile, typeNode.type);
+  } else if (ts.isArrayTypeNode(typeNode)) {
+    addTypeMembers(startsByFile, typeNode.elementType);
+  } else if (ts.isTupleTypeNode(typeNode)) {
+    for (const element of typeNode.elements) {
+      addTypeMembers(startsByFile, element);
+    }
+  } else if (ts.isTypeReferenceNode(typeNode)) {
+    for (const typeArgument of typeNode.typeArguments ?? []) {
+      addTypeMembers(startsByFile, typeArgument);
+    }
+  } else if (ts.isFunctionTypeNode(typeNode) || ts.isConstructorTypeNode(typeNode)) {
+    addSignatureMembers(startsByFile, typeNode);
   }
 }
 
 function addMembers(startsByFile, members) {
   for (const member of members) {
     addStart(startsByFile, member);
-    addTypeMembers(startsByFile, member.type);
+    addSignatureMembers(startsByFile, member);
   }
 }
 
@@ -94,6 +167,8 @@ function addPublicDeclaration(startsByFile, declaration) {
     addMembers(startsByFile, declaration.members);
   } else if (ts.isTypeAliasDeclaration(declaration)) {
     addTypeMembers(startsByFile, declaration.type);
+  } else if (ts.isFunctionLike(declaration)) {
+    addSignatureMembers(startsByFile, declaration);
   }
 }
 
@@ -196,7 +271,7 @@ export const noCommentsRule = {
             continue;
           }
 
-          if (isToolDirective(comment)) {
+          if (isToolDirective(comment, sourceCode)) {
             continue;
           }
 

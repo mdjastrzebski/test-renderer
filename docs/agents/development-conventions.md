@@ -10,12 +10,18 @@
   - JSDoc (`/** ... */`) directly before a public declaration: anything exported from
     `src/index.ts` (resolved with the type checker, not the `export` keyword), its members, and the
     export statements in `src/index.ts`. JSDoc is allowed there, never required.
-  - Tool directives: `eslint-disable*` / `eslint-enable`, `@ts-expect-error`, `@ts-ignore`,
-    `@ts-nocheck`, and `/// <reference ... />`.
+  - Tool directives that ESLint or TypeScript actually read: `eslint-disable` / `eslint-enable`
+    (block comments only), `eslint-disable-line` / `eslint-disable-next-line`, `@ts-expect-error`,
+    `@ts-ignore`, `@ts-nocheck`, and `/// <reference ... />` at the top of a file.
 - Express intent in code instead: names, small helpers or constants, and test names. Put
   non-obvious, renderer-specific reasoning in `docs/agents/`.
-- Disabling `local/no-comments` needs a reason:
-  `// eslint-disable-next-line local/no-comments -- <reason>`. Unused disable directives fail lint.
+- Disabling `local/no-comments` needs a non-empty reason:
+  `// eslint-disable-next-line local/no-comments -- <reason>`. The `local/no-comments-disable-reason`
+  rule enforces this for every disable form. Unused disable directives fail lint.
+- Lint cannot catch a disable directive that also disables `local/no-comments-disable-reason` (e.g.
+  `/* eslint-disable local/no-comments, local/no-comments-disable-reason */`) or a bare
+  `/* eslint-disable */` / `// eslint-disable-line`, since it suppresses the report about itself.
+  Such directives are forbidden by convention.
 
 ## Testing
 
