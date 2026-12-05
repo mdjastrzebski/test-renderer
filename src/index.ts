@@ -1,4 +1,5 @@
 export { attachContainer, createContainer, detachContainer } from "./container";
+export { flushSync } from "./flush-sync";
 export { createPortal } from "./portal";
 export { createRoot } from "./renderer";
 

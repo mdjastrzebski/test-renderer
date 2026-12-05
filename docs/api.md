@@ -1,6 +1,6 @@
 # API Reference
 
-The entry point, [`createRoot`](../README.md#createrootoptions), is documented in the README. This document covers the configuration, portal, native container and query APIs in full.
+The entry point, [`createRoot`](../README.md#createrootoptions), is documented in the README. This document covers the configuration, portal, native container, `flushSync` and query APIs in full.
 
 ## `RootOptions`
 
@@ -178,6 +178,28 @@ root.container
 - `Error` from `attachContainer` when the container's root, or `parent`'s root, has been unmounted.
 
 A portal into a container that joined another root is rejected when React renders it, as for any other target.
+
+## `flushSync(fn)`
+
+```ts
+function flushSync<R>(fn: () => R): R;
+```
+
+Runs `fn`, then synchronously renders and commits every update `fn` scheduled, on every test-renderer root, and returns `fn`'s result. It is the test-renderer counterpart of `flushSync` from `react-dom`.
+
+- **Inside `act()`.** The updates are committed when `flushSync` returns, not when `act()` ends.
+- **Effects.** Layout effects and ref callbacks from the flushed commit have run when it returns. Passive effects (`useEffect`) of that commit have run too, as with `react-dom`'s `flushSync`.
+- **Portals.** Rows that `fn` renders into a portal target are in `target.children` when it returns.
+- **During a render or commit**, for example from a ref callback or a layout effect, React cannot flush. As in `react-dom`, `flushSync` does not throw: it logs `flushSync was called from inside a lifecycle method` with `console.error`, and the updates are committed after the current commit.
+- **Outside `act()`** it gives the same "not wrapped in act(...)" warnings as any other update.
+
+```tsx
+await act(() => {
+  flushSync(() => setRows(["a", "b"]));
+  // Already committed here.
+  expect(cell.children).toHaveLength(2);
+});
+```
 
 ## `TestInstance`
 
