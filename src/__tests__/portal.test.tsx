@@ -18,6 +18,7 @@ import { mutationHostConfig } from "../reconciler/mutation";
 import { createRootContainer } from "../reconciler/utils";
 import { createRoot } from "../renderer";
 import type { TestInstance } from "../test-instance";
+import { getErrorClass, getRejectionClass } from "../test-utils/errors";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 import type { JsonNode } from "../to-json";
 
@@ -471,6 +472,9 @@ test("createPortal rejects invalid targets", async () => {
   expect(() => createPortal(<li />, "section" as unknown as TestInstance)).toThrow(
     "but received a string.",
   );
+  for (const target of [{}, null, "section"]) {
+    expect(getErrorClass(() => createPortal(<li />, target as TestInstance))).toBe(TypeError);
+  }
 
   const unmountedRoot = createRoot();
   await renderWithAct(unmountedRoot, <section />);
@@ -483,6 +487,8 @@ test("createPortal rejects invalid targets", async () => {
   expect(() => createPortal(<li />, unmountedHost)).toThrow(
     "the target belongs to a root that has been unmounted.",
   );
+  expect(getErrorClass(() => createPortal(<li />, unmountedContainer))).toBe(Error);
+  expect(getErrorClass(() => createPortal(<li />, unmountedHost))).toBe(Error);
 });
 
 test("createPortal rejects a target from another root", async () => {
@@ -496,6 +502,11 @@ test("createPortal rejects a target from another root", async () => {
   ).rejects.toThrow(
     "createPortal(...): the target belongs to a different root. Portal into an element or container of the root rendering the portal.",
   );
+  expect(
+    await getRejectionClass(
+      renderWithAct(root, <>{createPortal(<li id="again" />, otherRoot.container)}</>),
+    ),
+  ).toBe(Error);
   expect(otherRoot.container.children).toHaveLength(1);
 });
 
