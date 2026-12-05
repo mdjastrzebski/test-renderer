@@ -4,7 +4,6 @@ import {
   attachContainerToParent,
   bindContainerToRoot,
   createChildContainer,
-  deletedInstances,
   detachContainerFromParent,
   getAttachedContainers,
   getRoot,
@@ -107,7 +106,7 @@ function assertValidParent(container: Container, parentNode: Container | Instanc
     throw new Error("attachContainer(...): the parent's root has been unmounted.");
   }
 
-  if (parentNode.tag === Tag.Instance && deletedInstances.has(parentNode)) {
+  if (isRemovedElement(parentNode)) {
     throw new Error("attachContainer(...): parent is an element React has removed.");
   }
 
@@ -118,6 +117,20 @@ function assertValidParent(container: Container, parentNode: Container | Instanc
       );
     }
   }
+}
+
+function isRemovedElement(node: Container | Instance): boolean {
+  for (
+    let current: Container | Instance | null = node;
+    current?.tag === Tag.Instance;
+    current = current.parent
+  ) {
+    if (current.isRemoved) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 function assertValidIndex(

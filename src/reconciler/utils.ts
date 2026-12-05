@@ -10,8 +10,6 @@ import type {
 
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
 
-export const deletedInstances = new WeakSet<Instance>();
-
 export function createInternalRoot(config: RootConfig): InternalRoot {
   const container: Container = {
     tag: Tag.Container,
@@ -122,7 +120,9 @@ export function removeChildFromParent(
     parentInstance.children.splice(index, 1);
   }
 
-  markDeleted(child);
+  if (child.tag === Tag.Instance) {
+    child.isRemoved = true;
+  }
   child.parent = null;
 }
 
@@ -175,19 +175,6 @@ export function detachContainerFromParent(container: Container): void {
 
   container.parent = null;
   container.root?.attachedContainers.delete(container);
-}
-
-function markDeleted(node: Instance | TextInstance): void {
-  if (node.tag === Tag.Text) {
-    return;
-  }
-
-  deletedInstances.add(node);
-  for (const child of node.children) {
-    if (child.tag !== Tag.Container) {
-      markDeleted(child);
-    }
-  }
 }
 
 export function formatInstanceType(instance: Instance | TextInstance): string {

@@ -48,6 +48,7 @@ export type Instance = {
   parent: Container | Instance | null;
   root: InternalRoot;
   isHidden: boolean;
+  isRemoved: boolean;
   unstable_fiber: Fiber;
 };
 

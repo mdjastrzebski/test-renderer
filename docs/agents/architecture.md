@@ -23,7 +23,7 @@ Key files:
   it keeps that root afterwards. The tree operations (`attachContainerToParent`,
   `detachContainerFromParent`) live in `reconciler/utils.ts`, and so does `markRootUnmounted`,
   which `root.unmount()` calls to flag the `InternalRoot` as unmounted and detach its attached
-  containers. The `deletedInstances` registry lives there too. Attached containers come
+  containers. Attached containers come
   after the parent's own React children, and they don't nest, so a child container holds only
   portal children.
 - `src/flush-sync.ts` defines `flushSync` on top of the reconciler's `flushSyncFromReconciler`,
@@ -72,11 +72,13 @@ object to `TestHostConfig`.
   public-node registry mapping nodes handed to user code (`TestInstance`, ref values, scope
   instances) back to host instances. It also keeps the child order of a parent (own React children,
   then attached child containers), the child container operations, the creation and unmounting
-  of an `InternalRoot`, and the registry of deleted instances.
+  of an `InternalRoot`.
   - `appendChildToParent` and `insertBeforeChild` move a child that is already in the parent:
     React uses `insertBefore` for reordering as well as insertion.
   - React calls `removeChild` only for the top-level removed node, so `removeChildFromParent`
-    detaches just that node and leaves the rest of the subtree to garbage collection.
+    detaches just that node, sets `isRemoved` on it, and leaves the rest of the subtree to garbage
+    collection. An element is removed when it or an element ancestor up to the first container
+    has `isRemoved`; `attachContainer` rejects such a parent.
   - `deepEqual` treats any two functions as equal: props carry a fresh inline callback every
     render, and callback identity is not rendered content. It uses plain loops instead of
     `Array.prototype.every` because it recurses once per value in the compared trees.

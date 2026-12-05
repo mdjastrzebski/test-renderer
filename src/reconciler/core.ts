@@ -18,7 +18,6 @@ import type {
 import {
   appendChildToParent,
   bindContainerToRoot,
-  deletedInstances,
   formatInstanceType,
   getRoot,
   isRootContainer,
@@ -57,6 +56,7 @@ export const coreHostConfig = {
       props,
       propsBeforeHiding: null,
       isHidden: false,
+      isRemoved: false,
       children: [],
       parent: null,
       root: hostContext.root,
@@ -219,9 +219,7 @@ export const coreHostConfig = {
     return nodeToInstanceMap.get(scopeInstance) ?? null;
   },
 
-  detachDeletedInstance(node: Instance): void {
+  detachDeletedInstance(_node: Instance): void {
     mark("reconciler/detachDeletedInstance");
-
-    deletedInstances.add(node);
   },
 } satisfies Partial<TestHostConfig>;
