@@ -40,7 +40,7 @@ test("renders a component", async () => {
 
 ## Documentation
 
-- [API Reference](./docs/api.md): full `RootOptions`, `createPortal`, `createContainer` / `attachContainer` / `detachContainer`, `TestInstance`, and `QueryOptions`
+- [API Reference](./docs/api.md): full `RootOptions`, `createPortal`, `createContainer` / `attachContainer` / `detachContainer`, `flushSync`, `TestInstance`, and `QueryOptions`
 - [Testing Async Code with `act`](./docs/async-act.md): resolving promises, fake timers, and avoiding leaked `act` scopes
 - [Migrating from React Test Renderer](./docs/migrating-from-react-test-renderer.md)
 - [Performance Metrics](./docs/performance-metrics.md)
@@ -111,6 +111,10 @@ Renders `children` into `target`, a host element, a native container or `root.co
 ### `createContainer(type, props?)`, `attachContainer(container, parent, index?)`, `detachContainer(container)`
 
 Creates a native container: a view React does not manage, such as a cell of a native list, into which React renders through `createPortal`. It needs no root: it joins one when it's first attached or rendered into. The container is a `TestInstance` with no fiber; `attachContainer` attaches or moves it under a host element (or `root.container`), and `detachContainer` takes it out of the tree. See the [API Reference](./docs/api.md#createcontainertype-props-attachcontainer-detachcontainer).
+
+### `flushSync(fn)`
+
+Runs `fn` and commits the updates it schedules before returning, also inside `act()`. See the [API Reference](./docs/api.md#flushsyncfn).
 
 ## License
 

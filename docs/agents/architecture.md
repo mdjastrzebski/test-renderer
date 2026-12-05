@@ -21,6 +21,8 @@ Key files:
   (`unmountedRoots`, `deletedInstances`, attached containers per root, detached by
   `markRootUnmounted` from `root.unmount()`) live in `reconciler/utils.ts`. Attached containers sit
   between the parent's own children and its portal children, and they don't nest.
+- `src/flush-sync.ts` defines `flushSync` on top of the reconciler's `flushSyncFromReconciler`,
+  logging the same error as `react-dom` when it's called during a render or commit.
 - `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format.
 - `src/query-all.ts` contains tree traversal helpers used for querying. `queryAll` collects matching
   descendants before testing the element itself, but returns the element first, so results stay in
