@@ -46,6 +46,10 @@ export function createNativeContainer(type: string, props: Record<string, unknow
   };
 }
 
+export function isRootContainer(node: HostNode | undefined): node is Container {
+  return node?.tag === Tag.Container && node.rootContainer === node;
+}
+
 export function isNativeContainer(node: HostNode | undefined): node is Container {
   return node?.tag === Tag.Container && node.rootContainer !== node;
 }

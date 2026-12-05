@@ -4,7 +4,7 @@ import { Tag } from "./constants";
 import type { QueryOptions } from "./query-all";
 import { queryAll } from "./query-all";
 import type { Container, Instance } from "./reconciler";
-import { nodeToInstanceMap } from "./reconciler/utils";
+import { isRootContainer, nodeToInstanceMap } from "./reconciler/utils";
 import type { JsonElement } from "./to-json";
 import { containerToJson, instanceToJson } from "./to-json";
 
@@ -42,7 +42,8 @@ export class TestInstance {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   get props(): Record<string, any> {
-    return this.instance.props;
+    // A fresh object for the root container, so writes to it can't leak into later reads.
+    return isRootContainer(this.instance) ? {} : this.instance.props;
   }
 
   /**
