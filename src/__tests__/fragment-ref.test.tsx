@@ -5,9 +5,6 @@ import { createRoot } from "../renderer";
 import { testGateReact19_3 } from "../test-utils/react-version";
 import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 
-// Smoke tests only: they check that fragment refs (React >= 19.3) do not crash the renderer.
-// The behavior of fragment instances is not part of this contract.
-
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
 });

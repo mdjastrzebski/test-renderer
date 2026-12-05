@@ -7,10 +7,21 @@ Key files:
 - `src/reconciler/` defines the `react-reconciler` host config, split into functional slices.
 - `src/test-instance.ts` defines `TestInstance`, the main wrapper around rendered host nodes.
 - `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format.
-- `src/query-all.ts` contains tree traversal helpers used for querying.
+- `src/query-all.ts` contains tree traversal helpers used for querying. `queryAll` collects matching
+  descendants before testing the element itself, but returns the element first, so results stay in
+  tree order (an element before its descendants). With `matchDeepestOnly`, an element is only
+  included when none of its descendants match.
 - `src/performance.ts` contains optional performance instrumentation.
 
 ## Host config slices
+
+What each host config method is for is documented in the upstream
+[`react-reconciler` README](https://github.com/facebook/react/blob/main/packages/react-reconciler/README.md);
+it is not copied into the code. React's own renderers are useful references for how a method should
+behave:
+[`react-test-renderer`](https://github.com/facebook/react/blob/main/packages/react-test-renderer/src/ReactFiberConfigTestHost.js),
+[`react-noop-renderer`](https://github.com/facebook/react/blob/main/packages/react-noop-renderer/src/createReactNoop.js)
+and [React Native Fabric](https://github.com/facebook/react/blob/main/packages/react-native-renderer/src/ReactFiberConfigFabric.js).
 
 `src/reconciler/index.ts` composes the slices into a single host config and creates `TestReconciler`.
 Each slice is checked with `satisfies Partial<TestHostConfig>`, so a misplaced or misspelled method
@@ -20,29 +31,76 @@ object to `TestHostConfig`.
 - `types.ts` holds every host type, including `TestHostConfig` (the `@types/react-reconciler` config).
   See [Reconciler Types](./reconciler-types.md) for known gaps and casts.
 - `utils.ts` holds the low-level tree helpers (`appendChildToParent`, `insertBeforeChild`,
-  `removeChildFromParent`, `formatInstanceType`) and `nodeToInstanceMap`, the public-node registry
-  used by `core.ts`.
+  `removeChildFromParent`, `formatInstanceType`), `deepEqual`, and `nodeToInstanceMap`, the
+  public-node registry mapping nodes handed to user code (`TestInstance`, ref values, scope
+  instances) back to host instances.
+  - `appendChildToParent` and `insertBeforeChild` move a child that is already in the parent:
+    React uses `insertBefore` for reordering as well as insertion.
+  - React calls `removeChild` only for the top-level removed node, so `removeChildFromParent`
+    detaches just that node and leaves the rest of the subtree to garbage collection.
+  - `deepEqual` treats any two functions as equal: props carry a fresh inline callback every
+    render, and callback identity is not rendered content. It uses plain loops instead of
+    `Array.prototype.every` because it recurses once per value in the compared trees.
 - `core.ts` covers renderer flags, commit lifecycle hooks, node/scope lookups, and the render-phase
-  methods for instance creation, host context and public instances.
+  methods for instance creation, host context and public instances. `injectIntoDevToolsOnlyFields`
+  groups the fields only `injectIntoDevTools` reads (see [Reconciler Types](./reconciler-types.md)).
 - `mutation.ts` covers commit-phase tree mutations, updates and hiding/unhiding.
 - `scheduling.ts` covers update priorities, event metadata, timeouts and microtasks.
-- `suspense.ts` covers suspending a commit, including the view-transition-eligibility stubs React
-  calls unconditionally regardless of whether `<ViewTransition>` is used.
+- `suspense.ts` covers suspending a commit. Nothing loads in a test renderer, so no commit is ever
+  suspended. It includes the view-transition-eligibility stubs (`suspendOnActiveViewTransition`)
+  React calls during commit unconditionally, regardless of whether `<ViewTransition>` is used.
 - `misc.ts` covers the host transition context and the form/post-paint callbacks that don't fall
-  under any of the above and have no behavior in a test renderer.
-- `fragment-refs.ts` covers fragment refs (React >= 19.3).
-- `view-transitions.ts` covers `<ViewTransition>` (React >= 19.3). There is nothing to paint, so
-  naming is a no-op and `wasInstanceInViewport` is always `true`. There is no real geometry to
-  measure either, so `measureInstance` snapshots an instance's rendered content instead (via
-  `instanceToJson`), and `hasInstanceChanged` compares two such snapshots rather than bounding
-  boxes. Unlike `react-test-renderer`, `startViewTransition` returns a real running transition that completes on
-  a microtask instead of an animation, so `onEnter` / `onUpdate` / `onExit` fire like they would
-  for an animation that finishes instantly. A later synchronous commit can still interrupt it
-  (`stopViewTransition`), in which case it resolves without re-flushing a commit React already
-  flushed itself. No test currently exercises `stopViewTransition` itself (the existing
-  interruption test never reaches it, since same-state updates are coalesced before commit), so
-  this behavior is unverified.
+  under any of the above and have no behavior in a test renderer. `bindToConsole` (used for
+  console calls React replays later, e.g. from Server Components) drops the environment badge:
+  there is no DevTools console to style it.
+- `fragment-refs.ts` covers fragment refs (React >= 19.3). A `FragmentInstance` only tracks the host
+  children currently rendered inside the fragment; the DOM fragment instance API (`focus`,
+  `addEventListener`, `getClientRects`, ...) is intentionally not implemented, and the tests in
+  `fragment-ref.test.tsx` are smoke tests that rendering with fragment refs does not crash.
+- `view-transitions.ts` covers `<ViewTransition>` (React >= 19.3). See
+  [View transitions](#view-transitions).
 
 When changing renderer behavior, start with `src/renderer.ts` and the relevant `src/reconciler/` slice.
 
 When changing output shape or snapshot behavior, check `src/test-instance.ts` and `src/to-json.ts`.
+
+## View transitions
+
+There is nothing to paint, so naming is a no-op and `wasInstanceInViewport` is always `true`.
+There is no real geometry to measure either, so `measureInstance` / `measureClonedInstance`
+snapshot an instance's rendered content instead (via `instanceToJson`), and `hasInstanceChanged`
+compares two such snapshots with `deepEqual` rather than bounding boxes. An instance whose subtree
+re-rendered to the same output (for example one inside a `<ViewTransition>` measured only because
+a sibling changed in the same commit) is therefore not reported as changed; otherwise `onUpdate`
+would fire for every `<ViewTransition>` a commit touches.
+
+`startViewTransition` is called once per view-transition-eligible commit:
+
+- It returns a running transition instead of `null`. Returning `null` (as `react-test-renderer`
+  does) makes React skip `onEnter` / `onUpdate` / `onExit` entirely.
+- The transition completes on a microtask, not synchronously. Real animations are asynchronous,
+  and an instant synchronous completion confuses React's bookkeeping: it looks like a `flushSync`
+  interrupted a transition that was still preparing (React then warns on the next plain update;
+  see `view-transition-warning.test.tsx`).
+- The microtask runs the real commit phases, including `flushAfterMutationEffects`, the phase where
+  React measures instances and decides whether to fire `onEnter` / `onUpdate`. It must also call
+  `flushPassiveEffects` itself: once completion is deferred to a microtask, React's follow-up
+  scheduling no longer flushes passive effects.
+- `onEnter` / `onUpdate` / `onExit` therefore fire like they would for an animation that finishes
+  instantly. Unlike `react-test-renderer`, the transition is real.
+- `_onSuspend` is unused: nothing loads or decodes, so there is never a reason to suspend a
+  transition. React passes `_onSuspend` and `onFinish` in development and profiling builds and
+  `null` in production.
+
+A later synchronous commit can interrupt a running transition before its microtask runs. React
+then calls `stopViewTransition` and flushes the commit itself, so the microtask skips flushing
+again, while `finished` still resolves so a listener added with
+`addViewTransitionFinishedListener` does not hang. No test currently drives `stopViewTransition`
+through React (the existing interruption test never reaches it, since same-state updates are
+coalesced before commit), so this path is only covered by a unit test calling the host config
+directly.
+
+`view-transition-warning.test.tsx` lives in its own file on purpose: React logs the "flushSync
+update cancelled a View Transition" warning only once per module instance, and Jest gives each
+test file, not each test, a fresh module registry. Next to the other view transition tests, an
+earlier test would consume the warning and the assertion would pass no matter what.

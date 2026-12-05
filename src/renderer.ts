@@ -7,11 +7,6 @@ import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./
 import { TestReconciler } from "./reconciler";
 import { TestInstance } from "./test-instance";
 
-// Refs:
-// https://github.com/facebook/react/blob/main/packages/react-test-renderer/src/ReactFiberConfigTestHost.js
-// https://github.com/facebook/react/blob/main/packages/react-noop-renderer/src/createReactNoop.js
-// https://github.com/facebook/react/blob/main/packages/react-native-renderer/src/ReactFiberConfigFabric.js
-
 const defaultOnUncaughtError = (error: unknown, errorInfo: ErrorInfo) => {
   console.error("Uncaught error:", error, errorInfo);
 };
@@ -110,20 +105,23 @@ export function createRoot(options?: RootOptions): Root {
     },
   };
 
-  // `createContainer` returns an `OpaqueRoot`, which @types/react-reconciler types as `any`.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  const hydrationCallbacks = null;
+  const concurrentUpdatesByDefaultOverride = false;
+  const transitionCallbacks = null;
+
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- createContainer returns OpaqueRoot, typed as any
   let containerFiber = TestReconciler.createContainer(
     container,
     ConcurrentRoot,
-    null, // hydrationCallbacks
+    hydrationCallbacks,
     options?.isStrictMode ?? false,
-    false, // concurrentUpdatesByDefaultOverride
+    concurrentUpdatesByDefaultOverride,
     options?.identifierPrefix ?? "",
     options?.onUncaughtError ?? defaultOnUncaughtError,
     options?.onCaughtError ?? defaultOnCaughtError,
     options?.onRecoverableError ?? defaultOnRecoverableError,
     defaultOnDefaultTransitionIndicator,
-    null, // transitionCallbacks
+    transitionCallbacks,
   );
 
   measureEnd("createRoot");

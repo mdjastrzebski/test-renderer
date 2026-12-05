@@ -3,10 +3,6 @@ import type { Fiber } from "react-reconciler";
 import { mark } from "../performance";
 import type { FragmentInstance, Instance, TestHostConfig, TextInstance } from "./types";
 
-/**
- * Host config methods backing React Fragment refs (React >= 19.3), which track the host children
- * currently rendered inside a fragment.
- */
 export const fragmentRefHostConfig = {
   createFragmentInstance(fragmentFiber: Fiber) {
     mark("reconciler/createFragmentInstance");

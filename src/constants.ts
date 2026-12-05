@@ -4,5 +4,4 @@ export const Tag = {
   Text: "TEXT",
 } as const;
 
-// Container should render as <>{...}</>
 export const CONTAINER_TYPE = "";

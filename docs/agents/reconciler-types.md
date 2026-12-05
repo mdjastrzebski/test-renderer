@@ -7,7 +7,8 @@
 - `createContainer` takes an 11th `transitionCallbacks` argument in React's source, and the types follow it.
   The 0.34 build drops it because transition tracing is off. We pass `null`.
 - `rendererPackageName`, `rendererVersion` and `extraDevToolsConfig` are required by the types but only
-  read by `injectIntoDevTools`, which we never call. They are stubs.
+  read by `injectIntoDevTools`, which we never call. They are stubs, grouped in
+  `injectIntoDevToolsOnlyFields` (`core.ts`).
 - `getInstanceFromNode`, `beforeActiveInstanceBlur`, `afterActiveInstanceBlur`, `prepareScopeUpdate` and
   `getInstanceFromScope` (`core.ts`), and `requestPostPaintCallback` (`misc.ts`), are required by React's
   host config contract (the core section of `ReactFiberConfig.custom.js`), and the types match it. The 0.34

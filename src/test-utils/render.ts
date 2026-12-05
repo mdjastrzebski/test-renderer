@@ -6,7 +6,6 @@ import { mark } from "../performance";
 import type { Root } from "../renderer";
 import type { TestInstance } from "../test-instance";
 
-/** @internal */
 export async function act<T>(callback: () => T | Promise<T>): Promise<T> {
   mark("act:start");
   const result = await reactAct(async () => {
@@ -19,21 +18,18 @@ export async function act<T>(callback: () => T | Promise<T>): Promise<T> {
   return result;
 }
 
-/** @internal */
 export async function renderWithAct(root: Root, element: ReactElement) {
   await act(() => {
     root.render(element);
   });
 }
 
-/** @internal */
 export async function unmountWithAct(root: Root) {
   await act(() => {
     root.unmount();
   });
 }
 
-/** @internal */
 export function getRootInstance(renderer: Root): TestInstance {
   const firstChild = renderer.container.children[0];
   if (typeof firstChild === "string") {
@@ -43,7 +39,6 @@ export function getRootInstance(renderer: Root): TestInstance {
   return firstChild;
 }
 
-/** @internal */
 export function formatPerfEntries(entries: PerformanceEntry[]): string {
   const referenceTime = entries[0]?.startTime ?? 0;
 
