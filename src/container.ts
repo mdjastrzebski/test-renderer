@@ -21,8 +21,8 @@ import { describeArgument, describeValue } from "./utils";
  * as a node of its own, with the `type` and `props` passed here, and no fiber.
  *
  * It needs no root: it joins one the first time it is attached (the parent's root), or the first
- * time React renders a portal into it (the rendering root), and keeps that root. Until then it is
- * empty and detached.
+ * time React renders a portal into it (the rendering root), and keeps that root, even when that
+ * render is never committed. Until then it is empty and detached.
  *
  * @param type - The container's `type`, as queries and `toJSON()` show it.
  * @param props - The container's `props`, copied. React never changes them.
