@@ -24,7 +24,7 @@ import {
   nodeToInstanceMap,
 } from "./utils";
 
-let renderingRoot: InternalRoot | null = null;
+let workInProgressRoot: InternalRoot | null = null;
 
 const injectIntoDevToolsOnlyFields = {
   rendererPackageName: "test-renderer",
@@ -123,14 +123,14 @@ export const coreHostConfig = {
     let root: InternalRoot;
     if (isRootContainer(hostContainer)) {
       root = getRoot(hostContainer);
-      renderingRoot = root;
+      workInProgressRoot = root;
     } else {
-      if (renderingRoot !== null) {
-        bindContainerToRoot(hostContainer, renderingRoot);
+      if (workInProgressRoot !== null) {
+        bindContainerToRoot(hostContainer, workInProgressRoot);
       }
 
       root = getRoot(hostContainer);
-      if (renderingRoot !== null && root !== renderingRoot) {
+      if (workInProgressRoot !== null && root !== workInProgressRoot) {
         throw new Error(
           "createPortal(...): the target belongs to a different root. Portal into a child container of the root rendering the portal.",
         );
