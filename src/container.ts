@@ -1,4 +1,3 @@
-import { Tag } from "./constants";
 import type { Container, Instance } from "./reconciler";
 import {
   attachContainerToParent,
@@ -106,10 +105,6 @@ function assertValidParent(container: Container, parentNode: Container | Instanc
     throw new Error("attachContainer(...): the parent's root has been unmounted.");
   }
 
-  if (isDeletedElement(parentNode)) {
-    throw new Error("attachContainer(...): parent is an element React has removed.");
-  }
-
   for (let node: Container | Instance | null = parentNode; node !== null; node = node.parent) {
     if (node === container) {
       throw new Error(
@@ -117,20 +112,6 @@ function assertValidParent(container: Container, parentNode: Container | Instanc
       );
     }
   }
-}
-
-function isDeletedElement(node: Container | Instance): boolean {
-  for (
-    let current: Container | Instance | null = node;
-    current?.tag === Tag.Instance;
-    current = current.parent
-  ) {
-    if (current.isDeleted) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 function assertValidIndex(

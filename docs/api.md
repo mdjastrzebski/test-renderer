@@ -158,7 +158,7 @@ root.container
 
 **Lifecycle.**
 
-- When React removes the element a container is attached to, the container stays attached to it, so it is no longer reachable. Nothing throws.
+- When React removes the element a container is attached to, the container stays attached to it, so it is no longer reachable. Nothing throws. Attaching a container to an element React has removed works the same way: it succeeds, the container is unreachable from the root, and `root.unmount()` detaches it. So a native-list stand-in whose view React removed in a `flushSync` commit can still attach cells to it.
 - Detaching a container while a portal into it is mounted keeps the portal content mounted (state and effects included) but unreachable, until the portal unmounts. Attaching it again brings the content back.
 - `root.unmount()` detaches every container that joined the root. React runs effect cleanups after that, so a cleanup that calls `detachContainer` finds the container already detached, and nothing happens. After unmount, `attachContainer` and `createPortal` into those containers throw. The container stays readable.
 
@@ -168,7 +168,6 @@ root.container
 - `TypeError` from `attachContainer` when `parent` is a child container;
 - `TypeError` from `attachContainer` when `parent` is not a `TestInstance` or an element's ref value;
 - `Error` from `attachContainer` when the container already joined another root than `parent`'s;
-- `Error` from `attachContainer` when `parent` is an element React has removed;
 - `Error` from `attachContainer` when `parent` is an element rendered into the container itself;
 - `RangeError` from `attachContainer` when `index` is not an integer between 0 and the number of the parent's containers (not counting this one);
 - `Error` from `attachContainer` when the container's root, or `parent`'s root, has been unmounted.

@@ -76,9 +76,9 @@ object to `TestHostConfig`.
   - `appendChildToParent` and `insertBeforeChild` move a child that is already in the parent:
     React uses `insertBefore` for reordering as well as insertion.
   - React calls `removeChild` only for the top-level removed node, so `removeChildFromParent`
-    detaches just that node, sets `isDeleted` on it, and leaves the rest of the subtree to garbage
-    collection. An element is deleted when it or an element ancestor up to the first container
-    has `isDeleted`; `attachContainer` rejects such a parent.
+    detaches just that node and leaves the rest of the subtree to garbage collection. Containers
+    attached inside the removed subtree stay attached, and `attachContainer` accepts a removed
+    parent: the container is tracked in `root.attachedContainers` and unreachable from the root.
   - `deepEqual` treats any two functions as equal: props carry a fresh inline callback every
     render, and callback identity is not rendered content. It uses plain loops instead of
     `Array.prototype.every` because it recurses once per value in the compared trees.

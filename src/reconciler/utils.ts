@@ -120,9 +120,6 @@ export function removeChildFromParent(
     parentInstance.children.splice(index, 1);
   }
 
-  if (child.tag === Tag.Instance) {
-    child.isDeleted = true;
-  }
   child.parent = null;
 }
 

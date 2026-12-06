@@ -397,7 +397,7 @@ test("detaching a container keeps its portal content mounted until it is re-atta
   expect(markup(root.container)).toBe("<><list><cell><li></li></cell></list></>");
 });
 
-test("containers stay attached to a parent React removed, attach rejects it, and root.unmount() detaches them", async () => {
+test("containers stay attached to a parent React removed, attaching to it succeeds, and root.unmount() detaches them", async () => {
   const root = createRoot();
   const cell = createContainer("cell");
 
@@ -423,26 +423,18 @@ test("containers stay attached to a parent React removed, attach rejects it, and
   expect(row.parent).toBe(cell);
 
   const other = createContainer("other");
+  attachContainer(other, list);
+  expect(other.parent).toBe(list);
+  expect(list.children).toEqual([cell, other]);
+  attachContainer(cell, list, 1);
+  expect(list.children).toEqual([other, cell]);
+  expect(markup(root.container)).toBe("<></>");
   expect(() => {
-    attachContainer(other, list);
-  }).toThrow("attachContainer(...): parent is an element React has removed.");
-  expect(() => {
-    attachContainer(cell, list, 0);
-  }).toThrow("parent is an element React has removed.");
-  expect(
-    getErrorClass(() => {
-      attachContainer(other, list);
-    }),
-  ).toBe(Error);
-  expect(
-    getErrorClass(() => {
-      attachContainer(cell, list, 0);
-    }),
-  ).toBe(Error);
-  expect(other.parent).toBeNull();
-  expect(list.children).toEqual([cell]);
+    attachContainer(other, list, 5);
+  }).toThrow("index must be an integer between 0 and 1");
   attachContainer(other, root.container);
   expect(other.parent).toBe(root.container);
+  attachContainer(other, list);
 
   const inner = createContainer("inner");
   expect(() => {
@@ -462,7 +454,7 @@ test("containers stay attached to a parent React removed, attach rejects it, and
   expect(row.parent).toBeNull();
 });
 
-test("attachContainer rejects an element React removes in the same commit, from a layout effect", async () => {
+test("attachContainer accepts an element React removes in the same commit, from a layout effect", async () => {
   const root = createRoot();
   const cell = createContainer("cell");
   const errors: unknown[] = [];
@@ -502,14 +494,12 @@ test("attachContainer rejects an element React removes in the same commit, from 
   removed = [findOne(root, "list"), findOne(root, "li")];
 
   await renderWithAct(root, <App showList={false} />);
-  expect(errors).toHaveLength(2);
-  for (const error of errors) {
-    expect(error).toBeInstanceOf(Error);
-    expect((error as Error).constructor).toBe(Error);
-    expect((error as Error).message).toBe(
-      "attachContainer(...): parent is an element React has removed.",
-    );
-  }
+  expect(errors).toEqual([]);
+  expect(cell.parent).toBe(removed[1]);
+
+  const container = root.container;
+  await unmountWithAct(root);
+  expect(container.children).toEqual([]);
   expect(cell.parent).toBeNull();
 });
 
