@@ -82,6 +82,9 @@ object to `TestHostConfig`.
     Rejecting it would break a native-list stand-in: `flushSync` commits every root, so it can
     remove the stand-in's own view while the stand-in is still attaching cells to it. A native view
     accepts subviews after it leaves the hierarchy too.
+    Such containers, and the removed element above them, stay referenced in
+    `root.attachedContainers` until `root.unmount()`. Tests are short-lived, so this is accepted:
+    dropping them on delete would mean walking the removed subtree.
   - `deepEqual` treats any two functions as equal: props carry a fresh inline callback every
     render, and callback identity is not rendered content. It uses plain loops instead of
     `Array.prototype.every` because it recurses once per value in the compared trees.
