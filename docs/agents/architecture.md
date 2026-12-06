@@ -23,9 +23,13 @@ Key files:
   it keeps that root afterwards. The tree operations (`attachContainerToParent`,
   `detachContainerFromParent`) live in `reconciler/utils.ts`, and so does `markRootUnmounted`,
   which `root.unmount()` calls to flag the `InternalRoot` as unmounted and detach its attached
-  containers. Attached containers come
-  after the parent's own React children, and they don't nest, so a child container holds only
-  portal children.
+  containers. The tree is made of managed views (elements and text React renders) and unmanaged
+  views (`root.container` and child containers). Attached containers come after the parent's own
+  React children, and they don't nest, so a child container holds only portal children. Not
+  nesting is a deliberate restriction of the public API, not a limit of the tree code: tree
+  operations, queries and `toJSON` already handle a container under a container. Lifting it would
+  mean binding a whole tree of containers to a root at once (a container's parent could then have
+  no root), and would not be a breaking change.
 - `src/flush-sync.ts` defines `flushSync` on top of the reconciler's `flushSyncFromReconciler`,
   logging the same error as `react-dom` when it's called during a render or commit.
 - `src/to-json.ts` serializes rendered output into the snapshot-friendly JSON format. The root

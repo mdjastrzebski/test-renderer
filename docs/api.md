@@ -128,7 +128,9 @@ attachContainer(cells.get("a")!, list);
 // <ListView><Cell><Row b /></Cell><Cell><Row a /></Cell></ListView>
 ```
 
-**Model.** A child container is a native view that holds React content. React never creates or moves it, and the container functions never move an element React manages. React content goes into a child container only through [`createPortal`](#createportalchildren-target-key).
+**Model.** The tree holds two kinds of views. **Managed views** are the elements and text React renders: React creates, orders and removes them. **Unmanaged views** are the ones native code owns: `root.container`, and the child containers test code creates. React never creates or moves an unmanaged view, and the container functions never move a managed one. React renders into an unmanaged view through the root (`root.container`) or through [`createPortal`](#createportalchildren-target-key) (a child container).
+
+**A deliberately restricted model.** For now, child containers don't nest: a child container is attached under an element or `root.container`, never under another child container, so it holds only portal content. This covers most native views a test needs to simulate, such as the cells of a native list, a modal's window or a navigation screen: native code places them under a view React rendered. To model native views stacked directly inside each other, put an element rendered through a portal between them. The restriction may be lifted later; code written against it will keep working.
 
 **A container is a `TestInstance`.** Like `root.container`, a child container is a `TestInstance` with no fiber. Once attached, it's part of the tree like any element: queries find it, `children` of its parent list it, its content's `parent` is the container, and `toJSON()` renders it. Its `type` and `props` are the ones passed to `createContainer` (React never changes them), its `refValue` and `unstable_fiber` are `null`, and the root's [`createRefValue`](#createrefvalue) is never called for it. Only `attachContainer` and `detachContainer` move it; they reject `root.container` and elements.
 
@@ -139,7 +141,7 @@ attachContainer(cells.get("a")!, list);
 
 To give the component under test a native-looking object for a container, keep that object next to the container in the test and map it yourself.
 
-**Order.** A parent's `children` lists its own React children first, then its attached containers in the order `attachContainer` set. React updates to the parent's own children never move containers, and the container functions never move React children.
+**Order.** A parent's `children` lists its own React children first, then its attached containers in the order `attachContainer` set. React updates to the parent's own children never move containers, and the container functions never move React children. `index` counts only attached containers, so it doesn't depend on what React renders into the parent.
 
 **Tree.** A detached container is the root of its own tree, like `root.container`: its `parent` is `null`, so its content isn't reachable from `root.container`, and walking up from it never reaches `root.container`. Testing libraries that check whether an element is on screen by walking up to `root.container` treat it as off screen.
 
@@ -165,7 +167,7 @@ root.container
 **Errors.** These throw synchronously:
 
 - `TypeError` from `attachContainer` and `detachContainer` when `container` is not a child container from `createContainer` (for example `root.container` or an element);
-- `TypeError` from `attachContainer` when `parent` is a child container;
+- `TypeError` from `attachContainer` when `parent` is a child container (containers don't nest, for now);
 - `TypeError` from `attachContainer` when `parent` is not a `TestInstance` or an element's ref value;
 - `Error` from `attachContainer` when the container already joined another root than `parent`'s;
 - `Error` from `attachContainer` when `parent` is an element rendered into the container itself;
