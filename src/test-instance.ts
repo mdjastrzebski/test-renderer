@@ -46,7 +46,7 @@ export class TestInstance {
   }
 
   /**
-   * The parent element or container. `null` for the root container and for a detached child
+   * The parent element or container. `null` for the root container and for a detached portal
    * container: each is the root of its own tree.
    */
   get parent(): TestInstance | null {
