@@ -132,7 +132,7 @@ export const coreHostConfig = {
       root = getRoot(hostContainer);
       if (workInProgressRoot !== null && root !== workInProgressRoot) {
         throw new Error(
-          "createPortal(...): the target belongs to a different root. Portal into a child container of the root rendering the portal.",
+          "createPortal(...): the target belongs to a different root. Render the portal into a portal container of the same root.",
         );
       }
     }

@@ -2,17 +2,17 @@ import type { Container, Instance } from "./reconciler";
 import {
   attachContainerToParent,
   bindContainerToRoot,
-  createChildContainer,
+  createPortalContainer,
   detachContainerFromParent,
   getAttachedContainers,
   getRoot,
-  isChildContainer,
+  isPortalContainer,
 } from "./reconciler/utils";
 import { resolveInternalNode, TestInstance } from "./test-instance";
 import { describeArgument, describeValue } from "./utils";
 
 /**
- * Creates a child container: a view React does not manage, such as a cell of a native list, into
+ * Creates a portal container: a view React does not manage, such as a cell of a native list, into
  * which React renders through `createPortal`. Test code, standing in for native code, places it
  * with `attachContainer` and `detachContainer`.
  *
@@ -27,16 +27,16 @@ import { describeArgument, describeValue } from "./utils";
  * @param props - The container's `props`, copied. React never changes them.
  */
 export function createContainer(type: string, props?: Record<string, unknown>): TestInstance {
-  return TestInstance.fromInstance(createChildContainer(type, { ...props }));
+  return TestInstance.fromInstance(createPortalContainer(type, { ...props }));
 }
 
 /**
- * Attaches a child container to `parent` at `index` among the parent's attached containers
+ * Attaches a portal container to `parent` at `index` among the parent's attached containers
  * (default: last). Moves it when it's already attached, also to another parent.
  *
- * @param container - A child container from `createContainer`.
+ * @param container - A portal container from `createContainer`.
  * @param parent - A host element or `root.container` of the same root (a `TestInstance`), or an
- * element's ref value. Not another child container.
+ * element's ref value. Not another portal container.
  * @param index - Position among the parent's attached containers, from 0 to their count.
  */
 export function attachContainer(
@@ -44,7 +44,7 @@ export function attachContainer(
   parent: TestInstance | object,
   index?: number,
 ): void {
-  const containerNode = resolveChildContainer(container, "attachContainer(...)");
+  const containerNode = resolvePortalContainer(container, "attachContainer(...)");
   if (containerNode.root?.isUnmounted) {
     throw new Error("attachContainer(...): the container's root has been unmounted.");
   }
@@ -57,21 +57,21 @@ export function attachContainer(
 }
 
 /**
- * Detaches a child container. Does nothing when it's detached, also after the root unmounts:
+ * Detaches a portal container. Does nothing when it's detached, also after the root unmounts:
  * `root.unmount()` detaches every container before React runs effect cleanups, and a cleanup that
  * detaches its container must not throw.
  *
- * @param container - A child container from `createContainer`.
+ * @param container - A portal container from `createContainer`.
  */
 export function detachContainer(container: TestInstance): void {
-  detachContainerFromParent(resolveChildContainer(container, "detachContainer(...)"));
+  detachContainerFromParent(resolvePortalContainer(container, "detachContainer(...)"));
 }
 
-function resolveChildContainer(container: unknown, method: string): Container {
+function resolvePortalContainer(container: unknown, method: string): Container {
   const node = resolveInternalNode(container);
-  if (!(container instanceof TestInstance) || !isChildContainer(node)) {
+  if (!(container instanceof TestInstance) || !isPortalContainer(node)) {
     throw new TypeError(
-      `${method}: container must be a child container from createContainer, but received ${describeArgument(container, node)}.`,
+      `${method}: container must be a portal container from createContainer, but received ${describeArgument(container, node)}.`,
     );
   }
 
@@ -80,7 +80,7 @@ function resolveChildContainer(container: unknown, method: string): Container {
 
 function resolveAttachParent(parent: unknown): Container | Instance {
   const parentNode = resolveInternalNode(parent);
-  if (isChildContainer(parentNode)) {
+  if (isPortalContainer(parentNode)) {
     throw new TypeError(
       "attachContainer(...): a container cannot be attached to another container. Attach it to an element or root.container.",
     );

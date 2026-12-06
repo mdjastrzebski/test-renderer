@@ -315,9 +315,9 @@ test("unmounting a portal and then the root leaves no portal children or parent 
   expect(topRow.parent).toBeNull();
 });
 
-test("createPortal rejects targets that are not child containers", async () => {
+test("createPortal rejects targets that are not portal containers", async () => {
   expect(() => createPortal(<li />, {} as TestInstance)).toThrow(
-    "createPortal(...): target must be a child container from createContainer, but received an object ([object Object]).",
+    "createPortal(...): target must be a portal container from createContainer, but received an object ([object Object]).",
   );
   expect(() => createPortal(<li />, null as unknown as TestInstance)).toThrow("but received null.");
   expect(() => createPortal(<li />, "section" as unknown as TestInstance)).toThrow(
@@ -339,15 +339,15 @@ test("createPortal rejects targets that are not child containers", async () => {
   const host = getHost(root);
   const refValue = findByType(root, "ul")[0].refValue as TestInstance;
   const elementHint =
-    "Attach a child container to the element with attachContainer and portal into the container.";
+    "Attach a portal container to the element with attachContainer and portal into the container.";
   expect(() => createPortal(<li />, host)).toThrow(
-    `createPortal(...): target must be a child container from createContainer, but received an element (<section>). ${elementHint}`,
+    `createPortal(...): target must be a portal container from createContainer, but received an element (<section>). ${elementHint}`,
   );
   expect(() => createPortal(<li />, refValue)).toThrow(
     `but received an element (<ul>). ${elementHint}`,
   );
   expect(() => createPortal(<li />, root.container)).toThrow(
-    "createPortal(...): target must be a child container from createContainer, but received root.container. Attach a child container to root.container with attachContainer and portal into the container.",
+    "createPortal(...): target must be a portal container from createContainer, but received root.container. Attach a portal container to root.container with attachContainer and portal into the container.",
   );
   for (const target of [{}, null, "section", host, refValue, root.container]) {
     expect(getErrorClass(() => createPortal(<li />, target as TestInstance))).toBe(TypeError);

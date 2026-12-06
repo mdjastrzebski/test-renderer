@@ -30,7 +30,7 @@ export function createInternalRoot(config: RootConfig): InternalRoot {
   return root;
 }
 
-export function createChildContainer(type: string, props: Record<string, unknown>): Container {
+export function createPortalContainer(type: string, props: Record<string, unknown>): Container {
   return {
     tag: Tag.Container,
     type,
@@ -46,7 +46,7 @@ export function isRootContainer(node: InternalNode | undefined): node is Contain
   return node?.tag === Tag.Container && node.root?.container === node;
 }
 
-export function isChildContainer(node: InternalNode | undefined): node is Container {
+export function isPortalContainer(node: InternalNode | undefined): node is Container {
   return node?.tag === Tag.Container && node.root?.container !== node;
 }
 

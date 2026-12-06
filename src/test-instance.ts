@@ -17,7 +17,7 @@ const refValuesBeingCreated = new WeakSet<Instance>();
 
 /**
  * Represents a host node in the test renderer tree: an element React manages, or a container React
- * renders into but doesn't manage (`root.container`, or a child container from
+ * renders into but doesn't manage (`root.container`, or a portal container from
  * `createContainer`). Containers have no fiber. Provides a DOM-like API for querying and
  * inspecting rendered components.
  */
@@ -30,7 +30,7 @@ export class TestInstance {
 
   /**
    * The element type (e.g., "div", "span"). Empty string for the root container, and the type
-   * passed to `createContainer` for a child container.
+   * passed to `createContainer` for a portal container.
    */
   get type(): string {
     return this.instance.type;
@@ -38,7 +38,7 @@ export class TestInstance {
 
   /**
    * The element's props object. Empty for the root container, and the props passed to
-   * `createContainer` for a child container.
+   * `createContainer` for a portal container.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   get props(): Record<string, any> {
@@ -59,7 +59,7 @@ export class TestInstance {
   }
 
   /**
-   * Array of child nodes (elements, attached child containers and text strings). Hidden children
+   * Array of child nodes (elements, attached portal containers and text strings). Hidden children
    * are excluded by default.
    */
   get children(): TestNode[] {
