@@ -227,7 +227,7 @@ test("elements inside a portal use the target root's config", async () => {
   await expect(
     renderWithAct(root, <PortalHost cell={cell} portal={<>Loose text</>} />),
   ).rejects.toThrow(
-    'Invariant Violation: Text strings must be rendered within a <span> component. Detected attempt to render "Loose text" string within a <ROOT> component.',
+    'Invariant Violation: Text strings must be rendered within a <span> component. Detected attempt to render "Loose text" string within a <cell> component.',
   );
   await expect(
     renderWithAct(root, <PortalHost cell={cell} portal={<li>Text in row</li>} />),

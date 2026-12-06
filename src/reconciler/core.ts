@@ -121,9 +121,11 @@ export const coreHostConfig = {
     mark("reconciler/getRootHostContext");
 
     let root: InternalRoot;
+    let type = hostContainer.type;
     if (isRootContainer(hostContainer)) {
       root = getRoot(hostContainer);
       workInProgressRoot = root;
+      type = "ROOT";
     } else {
       if (workInProgressRoot !== null) {
         bindContainerToRoot(hostContainer, workInProgressRoot);
@@ -138,7 +140,7 @@ export const coreHostConfig = {
     }
 
     return {
-      type: "ROOT",
+      type,
       isInsideText: false,
       root,
     };
