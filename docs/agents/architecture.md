@@ -42,6 +42,26 @@ Key files:
   included when none of its descendants match.
 - `src/performance.ts` contains optional performance instrumentation.
 
+## Keeping containers open for expansion
+
+The container API is meant to grow: nesting, portals straight into elements or `root.container`,
+or other kinds of unmanaged views may come later. Today's portal container is one kind of
+container, not the final shape. Keep the public surface generic, so that expansion stays a
+non-breaking change:
+
+- Function names stay generic (`createContainer`, `attachContainer`, `detachContainer`). Don't
+  bake a container kind into an exported name, such as `createPortalContainer`.
+- Containers are typed as `TestInstance`. Don't export a container type or a type per kind.
+- "Portal container" is a term of the docs, JSDoc and error messages only, so it can be renamed
+  or joined by other terms without a breaking change. Internal names (`isPortalContainer`,
+  `createPortalContainer`) follow the term but aren't exported.
+- Word restrictions as current limits ("for now"), not as guarantees users could rely on. A
+  documented guarantee, such as "a container holds only portal children", turns lifting the
+  restriction into a behavior change.
+- Lifting a restriction (a call that threw starts working) is a minor change. Adding one, or
+  changing order, binding or lifecycle rules for calls that already work, is breaking. Before
+  changing the container API, check which side of that line the change falls on.
+
 ## Host config slices
 
 What each host config method is for is documented in the upstream
