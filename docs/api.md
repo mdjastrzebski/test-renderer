@@ -187,7 +187,7 @@ Runs `fn`, then synchronously renders and commits every update `fn` scheduled, o
 - **Inside `act()`.** The updates are committed when `flushSync` returns, not when `act()` ends.
 - **Effects.** Layout effects and ref callbacks from the flushed commit have run when it returns. Passive effects (`useEffect`) of that commit have run too, as with `react-dom`'s `flushSync`.
 - **Portals.** Rows that `fn` renders through a portal are in the container's `children` when it returns.
-- **During a render or commit**, for example from a ref callback or a layout effect, React cannot flush. As in `react-dom`, `flushSync` does not throw: it logs `flushSync was called from inside a lifecycle method` with `console.error`, and the updates are committed after the current commit.
+- **During a render or commit**, for example from a ref callback or a layout effect, React cannot flush. As in `react-dom`, `flushSync` does not throw: it logs `flushSync was called from inside a lifecycle method` with `console.error` (not when `NODE_ENV` is `production`), and the updates are committed after the current commit.
 - **Outside `act()`** it gives the same "not wrapped in act(...)" warnings as any other update.
 
 ```tsx

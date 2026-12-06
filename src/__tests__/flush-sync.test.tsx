@@ -322,3 +322,37 @@ test("end to end: a native-list stand-in binds rows with flushSync into portal t
   expect(rows[2].parent).toBeNull();
   expect(list.cell.children).toEqual([]);
 });
+
+test("flushSync called during a commit does not log the lifecycle error in production", async () => {
+  const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+  const originalEnv = process.env.NODE_ENV;
+
+  function App() {
+    const [count, setCount] = useState(0);
+    return (
+      <li
+        id={String(count)}
+        ref={() => {
+          if (count === 0) {
+            process.env.NODE_ENV = "production";
+            try {
+              flushSync(() => {
+                setCount(1);
+              });
+            } finally {
+              process.env.NODE_ENV = originalEnv;
+            }
+          }
+        }}
+      />
+    );
+  }
+
+  const root = createRoot();
+  await renderWithAct(root, <App />);
+
+  expect(consoleError).not.toHaveBeenCalledWith(
+    expect.stringContaining("flushSync was called from inside a lifecycle method."),
+  );
+  expect(textOf(root)).toEqual(["1"]);
+});

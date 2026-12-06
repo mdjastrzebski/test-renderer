@@ -6,14 +6,15 @@ import { TestReconciler } from "./reconciler";
  * committed when `flushSync` returns, not when `act()` ends.
  *
  * Called while React is rendering or committing (for example from a ref callback or a layout
- * effect), it cannot flush. Like `flushSync` from `react-dom`, it then logs an error and the
+ * effect), it cannot flush. Like `flushSync` from `react-dom`, it then logs an error (outside
+ * production builds) and the
  * updates are committed after the current commit.
  */
 export function flushSync<R>(fn: () => R): R {
   try {
     return TestReconciler.flushSyncFromReconciler(fn);
   } finally {
-    if (TestReconciler.isAlreadyRendering()) {
+    if (process.env.NODE_ENV !== "production" && TestReconciler.isAlreadyRendering()) {
       console.error(
         "flushSync was called from inside a lifecycle method. React cannot flush when React is already rendering. Consider moving this call to a scheduler task or micro task.",
       );
