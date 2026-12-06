@@ -79,6 +79,9 @@ object to `TestHostConfig`.
     detaches just that node and leaves the rest of the subtree to garbage collection. Containers
     attached inside the removed subtree stay attached, and `attachContainer` accepts a removed
     parent: the container is tracked in `root.attachedContainers` and unreachable from the root.
+    Rejecting it would break a native-list stand-in: `flushSync` commits every root, so it can
+    remove the stand-in's own view while the stand-in is still attaching cells to it. A native view
+    accepts subviews after it leaves the hierarchy too.
   - `deepEqual` treats any two functions as equal: props carry a fresh inline callback every
     render, and callback identity is not rendered content. It uses plain loops instead of
     `Array.prototype.every` because it recurses once per value in the compared trees.

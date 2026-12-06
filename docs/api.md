@@ -158,7 +158,7 @@ root.container
 
 **Lifecycle.**
 
-- When React removes the element a container is attached to, the container stays attached to it, so it is no longer reachable. Nothing throws. Attaching a container to an element React has removed works the same way: it succeeds, the container is unreachable from the root, and `root.unmount()` detaches it. So a native-list stand-in whose view React removed in a `flushSync` commit can still attach cells to it.
+- When React removes the element a container is attached to, the container stays attached to it, so it is no longer reachable. Nothing throws. Attaching a container to an element React has removed works the same way: it succeeds, the container is unreachable from the root, and `root.unmount()` detaches it.
 - Detaching a container while a portal into it is mounted keeps the portal content mounted (state and effects included) but unreachable, until the portal unmounts. Attaching it again brings the content back.
 - `root.unmount()` detaches every container that joined the root. React runs effect cleanups after that, so a cleanup that calls `detachContainer` finds the container already detached, and nothing happens. After unmount, `attachContainer` and `createPortal` into those containers throw. The container stays readable.
 
