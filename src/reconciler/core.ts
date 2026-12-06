@@ -3,18 +3,28 @@ import type { Fiber } from "react-reconciler";
 import { Tag } from "../constants";
 import { mark, measureEnd, measureStart } from "../performance";
 import { TestInstance } from "../test-instance";
-import { formatComponentList } from "../utils";
+import { formatTextOutsideTextComponentMessage } from "../utils";
 import type {
   Container,
   HostContext,
   Instance,
+  InternalRoot,
   Props,
   PublicInstance,
   TestHostConfig,
   TextInstance,
   Type,
 } from "./types";
-import { appendChildToParent, formatInstanceType, nodeToInstanceMap } from "./utils";
+import {
+  appendChildToParent,
+  bindContainerToRoot,
+  formatInstanceType,
+  getRoot,
+  isRootContainer,
+  nodeToInstanceMap,
+} from "./utils";
+
+let workInProgressRoot: InternalRoot | null = null;
 
 const injectIntoDevToolsOnlyFields = {
   rendererPackageName: "test-renderer",
@@ -34,10 +44,10 @@ export const coreHostConfig = {
   createInstance(
     type: Type,
     props: Props,
-    rootContainer: Container,
-    _hostContext: HostContext,
+    _hostContainer: Container,
+    hostContext: HostContext,
     internalHandle: Fiber,
-  ) {
+  ): Instance {
     mark("reconciler/createInstance", { type });
 
     return {
@@ -48,29 +58,25 @@ export const coreHostConfig = {
       isHidden: false,
       children: [],
       parent: null,
-      rootContainer,
+      root: hostContext.root,
       unstable_fiber: internalHandle,
     };
   },
 
   createTextInstance(
     text: string,
-    rootContainer: Container,
+    _hostContainer: Container,
     hostContext: HostContext,
     _internalHandle: Fiber,
   ): TextInstance {
     mark("reconciler/createTextInstance", { text });
 
-    if (rootContainer.config.textComponentTypes && !hostContext.isInsideText) {
-      const componentTypes =
-        rootContainer.config.publicTextComponentTypes ?? rootContainer.config.textComponentTypes;
+    const root = hostContext.root;
+    if (root.config.textComponentTypes && !hostContext.isInsideText) {
+      const componentTypes = root.config.publicTextComponentTypes ?? root.config.textComponentTypes;
 
       throw new Error(
-        `Invariant Violation: Text strings must be rendered within a ${formatComponentList(
-          componentTypes,
-        )} component. Detected attempt to render "${text}" string within a <${
-          hostContext.type
-        }> component.`,
+        formatTextOutsideTextComponentMessage(text, componentTypes, hostContext.type),
       );
     }
 
@@ -78,7 +84,7 @@ export const coreHostConfig = {
       tag: Tag.Text,
       text,
       parent: null,
-      rootContainer,
+      root,
       isHidden: false,
     };
   },
@@ -111,20 +117,39 @@ export const coreHostConfig = {
     return false;
   },
 
-  getRootHostContext(rootContainer: Container): HostContext {
+  getRootHostContext(hostContainer: Container): HostContext {
     mark("reconciler/getRootHostContext");
 
+    let root: InternalRoot;
+    let type = hostContainer.type;
+    if (isRootContainer(hostContainer)) {
+      root = getRoot(hostContainer);
+      workInProgressRoot = root;
+      type = "ROOT";
+    } else {
+      if (workInProgressRoot !== null) {
+        bindContainerToRoot(hostContainer, workInProgressRoot);
+      }
+
+      root = getRoot(hostContainer);
+      if (workInProgressRoot !== null && root !== workInProgressRoot) {
+        throw new Error(
+          "createPortal(...): the target belongs to a different root. Render the portal into a portal container of the same root.",
+        );
+      }
+    }
+
     return {
-      type: "ROOT",
-      config: rootContainer.config,
+      type,
       isInsideText: false,
+      root,
     };
   },
 
   getChildHostContext(parentHostContext: HostContext, type: Type): HostContext {
     mark("reconciler/getChildHostContext", { type });
 
-    const isInsideText = Boolean(parentHostContext.config.textComponentTypes?.includes(type));
+    const isInsideText = Boolean(parentHostContext.root.config.textComponentTypes?.includes(type));
     return { ...parentHostContext, type: type, isInsideText };
   },
 

@@ -1,5 +1,6 @@
-import { CONTAINER_TYPE, Tag } from "./constants";
-import type { Container, Instance, TextInstance } from "./reconciler";
+import { Tag } from "./constants";
+import type { Container, Instance, InternalNode, TextInstance } from "./reconciler";
+import { isRootContainer } from "./reconciler/utils";
 
 /** A node in the JSON representation - either a JsonElement or a text string. */
 export type JsonNode = JsonElement | string;
@@ -16,16 +17,18 @@ export type JsonElement = {
 };
 
 export function containerToJson(container: Container): JsonElement {
+  const { children: _children, ...restProps } = container.props;
+
   return {
-    type: CONTAINER_TYPE,
-    props: {},
+    type: container.type,
+    props: isRootContainer(container) ? {} : restProps,
     children: childrenToJson(container.children),
     $$typeof: Symbol.for("react.test.json"),
   };
 }
 
 export function instanceToJson(instance: Instance): JsonElement | null {
-  const shouldExcludeHidden = instance.rootContainer.config.transformHiddenInstanceProps == null;
+  const shouldExcludeHidden = instance.root.config.transformHiddenInstanceProps == null;
   if (instance.isHidden && shouldExcludeHidden) {
     return null;
   }
@@ -41,7 +44,7 @@ export function instanceToJson(instance: Instance): JsonElement | null {
 }
 
 export function textInstanceToJson(instance: TextInstance): string | null {
-  const shouldExcludeHidden = instance.rootContainer.config.transformHiddenInstanceProps == null;
+  const shouldExcludeHidden = instance.root.config.transformHiddenInstanceProps == null;
   if (instance.isHidden && shouldExcludeHidden) {
     return null;
   }
@@ -49,11 +52,13 @@ export function textInstanceToJson(instance: TextInstance): string | null {
   return instance.text;
 }
 
-export function childrenToJson(children: Array<Instance | TextInstance>): JsonNode[] {
+export function childrenToJson(children: InternalNode[]): JsonNode[] {
   const result = [];
 
   for (const child of children) {
-    if (child.tag === Tag.Instance) {
+    if (child.tag === Tag.Container) {
+      result.push(containerToJson(child));
+    } else if (child.tag === Tag.Instance) {
       const renderedChild = instanceToJson(child);
       if (renderedChild != null) {
         result.push(renderedChild);

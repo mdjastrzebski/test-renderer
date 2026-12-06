@@ -1,10 +1,10 @@
 import { isValidElement, type ReactElement } from "react";
 import { ConcurrentRoot } from "react-reconciler/constants.js";
 
-import { Tag } from "./constants";
 import { measureEnd, measureStart } from "./performance";
-import type { Container, CreateRefValue, TransformHiddenInstanceProps } from "./reconciler";
+import type { CreateRefValue, InternalRoot, TransformHiddenInstanceProps } from "./reconciler";
 import { TestReconciler } from "./reconciler";
+import { createInternalRoot, markRootUnmounted } from "./reconciler/utils";
 import { TestInstance } from "./test-instance";
 
 const defaultOnUncaughtError = (error: unknown, errorInfo: ErrorInfo) => {
@@ -79,7 +79,7 @@ export type Root = {
   render: (element: ReactElement) => void;
   /** Unmount the root and clean up. Must be called within act(). */
   unmount: () => void;
-  /** The root container element. */
+  /** The root container: the view React renders into. */
   container: TestInstance;
 };
 
@@ -92,18 +92,12 @@ export type Root = {
 export function createRoot(options?: RootOptions): Root {
   measureStart("createRoot");
 
-  let container: Container | null = {
-    tag: Tag.Container,
-    parent: null,
-    children: [],
-    isHidden: false,
-    config: {
-      textComponentTypes: options?.textComponentTypes,
-      publicTextComponentTypes: options?.publicTextComponentTypes,
-      transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
-      createRefValue: options?.createRefValue,
-    },
-  };
+  let root: InternalRoot | null = createInternalRoot({
+    textComponentTypes: options?.textComponentTypes,
+    publicTextComponentTypes: options?.publicTextComponentTypes,
+    transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
+    createRefValue: options?.createRefValue,
+  });
 
   const hydrationCallbacks = null;
   const concurrentUpdatesByDefaultOverride = false;
@@ -111,7 +105,7 @@ export function createRoot(options?: RootOptions): Root {
 
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- createContainer returns OpaqueRoot, typed as any
   let containerFiber = TestReconciler.createContainer(
-    container,
+    root.container,
     ConcurrentRoot,
     hydrationCallbacks,
     options?.isStrictMode ?? false,
@@ -143,7 +137,7 @@ export function createRoot(options?: RootOptions): Root {
   };
 
   const unmount = () => {
-    if (container == null) {
+    if (root == null) {
       return;
     }
 
@@ -154,19 +148,20 @@ export function createRoot(options?: RootOptions): Root {
       measureEnd("unmount");
     }
 
+    markRootUnmounted(root);
     containerFiber = null;
-    container = null;
+    root = null;
   };
 
   return {
     render,
     unmount,
     get container(): TestInstance {
-      if (container == null) {
+      if (root == null) {
         throw new Error("Cannot access .container on unmounted test renderer");
       }
 
-      return TestInstance.fromInstance(container);
+      return TestInstance.fromInstance(root.container);
     },
   };
 }

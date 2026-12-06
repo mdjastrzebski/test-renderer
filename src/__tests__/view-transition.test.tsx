@@ -1,8 +1,8 @@
 import { beforeEach, expect, jest, test } from "@jest/globals";
 import * as React from "react";
 
-import { Tag } from "../constants";
 import { TestReconciler } from "../reconciler";
+import { createInternalRoot } from "../reconciler/utils";
 import { viewTransitionHostConfig } from "../reconciler/view-transitions";
 import { createRoot } from "../renderer";
 import { testGateReact19_3 } from "../test-utils/react-version";
@@ -230,7 +230,7 @@ test("startViewTransition finishes without the callbacks production builds omit"
 
   const transition = viewTransitionHostConfig.startViewTransition(
     null,
-    { tag: Tag.Container, parent: null, children: [], isHidden: false, config: {} },
+    createInternalRoot({}).container,
     null,
     () => {},
     () => {},
@@ -255,7 +255,7 @@ test("stopViewTransition skips the deferred flushes and still resolves finished"
 
   const transition = viewTransitionHostConfig.startViewTransition(
     null,
-    { tag: Tag.Container, parent: null, children: [], isHidden: false, config: {} },
+    createInternalRoot({}).container,
     null,
     flushes,
     flushes,
