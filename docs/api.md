@@ -78,7 +78,7 @@ attachContainer(cell, view);
 
 **Tree.** Host elements a portal renders become children of `target`, and their `parent` is `target`. `root.container.queryAll(...)`, `toJSON()` and walking up through `parent` include them, with no extra options.
 
-**`parent` follows the host tree, not the React tree.** A row rendered into a cell has `parent === cell`, as on a device, where the cell is the row's real superview and hit testing and visibility follow it. React context, state and effects follow the React tree, as in `react-dom`; use `unstable_fiber` if you need the React tree. This differs from React DOM's synthetic events, which bubble through the React tree: a testing library that bubbles events by walking `parent` bubbles from portal content to `target`, not to the component that rendered the portal.
+**`parent` follows the host tree, not the React tree.** A row rendered into a cell has `parent === cell`, as on a device, where the cell is the row's real superview and hit testing and visibility follow it. React context, state and effects follow the React tree, as in `react-dom`; use `unstable_fiber` if you need the React tree. React's own event bubbling (React DOM and React Native alike) also follows the React tree, through fibers, so it crosses a portal into the component that rendered it. A testing library that bubbles events by walking `parent` instead bubbles from portal content to `target`.
 
 **Order.** A child container holds only portal children. Inside one portal, React's order applies. Several portals into one container appear in the order they mounted. Portal children are not grouped per portal: a child a portal adds after another portal into the same container mounted goes to the end of the container, as in React DOM.
 
