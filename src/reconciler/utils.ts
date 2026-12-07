@@ -1,25 +1,99 @@
-import { Tag } from "../constants";
-import type { Container, Instance, TextInstance } from "./types";
+import { CONTAINER_TYPE, Tag } from "../constants";
+import type {
+  Container,
+  Instance,
+  InternalNode,
+  InternalRoot,
+  RootConfig,
+  TextInstance,
+} from "./types";
 
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
 
-function removeChildIfPresent(
-  parentInstance: Container | Instance,
-  child: Instance | TextInstance,
-): void {
-  const index = parentInstance.children.indexOf(child);
-  if (index !== -1) {
-    parentInstance.children.splice(index, 1);
+export function createInternalRoot(config: RootConfig): InternalRoot {
+  const container: Container = {
+    tag: Tag.Container,
+    type: CONTAINER_TYPE,
+    props: {},
+    parent: null,
+    children: [],
+    root: null,
+    isHidden: false,
+  };
+  const root: InternalRoot = {
+    container,
+    config,
+    isUnmounted: false,
+    attachedContainers: new Set(),
+  };
+  container.root = root;
+  return root;
+}
+
+export function createPortalContainer(type: string, props: Record<string, unknown>): Container {
+  return {
+    tag: Tag.Container,
+    type,
+    props,
+    parent: null,
+    children: [],
+    root: null,
+    isHidden: false,
+  };
+}
+
+export function isRootContainer(node: InternalNode | undefined): node is Container {
+  return node?.tag === Tag.Container && node.root?.container === node;
+}
+
+export function isPortalContainer(node: InternalNode | undefined): node is Container {
+  return node?.tag === Tag.Container && node.root?.container !== node;
+}
+
+export function bindContainerToRoot(container: Container, root: InternalRoot): void {
+  if (container.root === null) {
+    container.root = root;
   }
+}
+
+export function markRootUnmounted(root: InternalRoot): void {
+  root.isUnmounted = true;
+  for (const container of [...root.attachedContainers]) {
+    detachContainerFromParent(container);
+  }
+}
+
+export function getRoot(node: Container | Instance): InternalRoot {
+  const root = node.root;
+  if (root === null) {
+    throw new Error("Internal error: the node has no root yet.");
+  }
+
+  return root;
 }
 
 export function appendChildToParent(
   parentInstance: Container | Instance,
   child: Instance | TextInstance,
 ): void {
-  removeChildIfPresent(parentInstance, child);
+  const children = parentInstance.children;
+  const index = children.indexOf(child);
+  if (index !== -1) {
+    children.splice(index, 1);
+  }
+
   child.parent = parentInstance;
-  parentInstance.children.push(child);
+
+  let insertIndex = children.length;
+  while (insertIndex > 0 && children[insertIndex - 1].tag === Tag.Container) {
+    insertIndex--;
+  }
+
+  if (insertIndex === children.length) {
+    children.push(child);
+  } else {
+    children.splice(insertIndex, 0, child);
+  }
 }
 
 export function insertBeforeChild(
@@ -27,7 +101,11 @@ export function insertBeforeChild(
   child: Instance | TextInstance,
   beforeChild: Instance | TextInstance,
 ): void {
-  removeChildIfPresent(parentInstance, child);
+  const index = parentInstance.children.indexOf(child);
+  if (index !== -1) {
+    parentInstance.children.splice(index, 1);
+  }
+
   child.parent = parentInstance;
   const beforeIndex = parentInstance.children.indexOf(beforeChild);
   parentInstance.children.splice(beforeIndex, 0, child);
@@ -38,8 +116,62 @@ export function removeChildFromParent(
   child: Instance | TextInstance,
 ): void {
   const index = parentInstance.children.indexOf(child);
-  parentInstance.children.splice(index, 1);
+  if (index !== -1) {
+    parentInstance.children.splice(index, 1);
+  }
+
   child.parent = null;
+}
+
+export function clearOwnChildren(container: Container): void {
+  const kept: InternalNode[] = [];
+  for (const child of container.children) {
+    if (child.tag === Tag.Container) {
+      kept.push(child);
+    } else {
+      child.parent = null;
+    }
+  }
+
+  container.children.splice(0, container.children.length, ...kept);
+}
+
+export function getAttachedContainers(parent: Container | Instance): Container[] {
+  return parent.children.filter((child) => child.tag === Tag.Container);
+}
+
+export function attachContainerToParent(
+  container: Container,
+  parent: Container | Instance,
+  index?: number,
+): void {
+  detachContainerFromParent(container);
+
+  const children = parent.children;
+  let start = children.length;
+  while (start > 0 && children[start - 1].tag === Tag.Container) {
+    start--;
+  }
+
+  children.splice(index === undefined ? children.length : start + index, 0, container);
+  container.parent = parent;
+
+  getRoot(container).attachedContainers.add(container);
+}
+
+export function detachContainerFromParent(container: Container): void {
+  const parent = container.parent;
+  if (parent === null) {
+    return;
+  }
+
+  const index = parent.children.indexOf(container);
+  if (index !== -1) {
+    parent.children.splice(index, 1);
+  }
+
+  container.parent = null;
+  container.root?.attachedContainers.delete(container);
 }
 
 export function formatInstanceType(instance: Instance | TextInstance): string {

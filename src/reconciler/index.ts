@@ -25,6 +25,8 @@ export type {
   Container,
   CreateRefValue,
   Instance,
+  InternalNode,
+  InternalRoot,
   Props,
   TextInstance,
   TransformHiddenInstanceProps,
