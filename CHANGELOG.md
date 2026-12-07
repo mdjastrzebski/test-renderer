@@ -2,13 +2,35 @@
 
 All notable changes to `test-renderer` are documented in this file.
 
-## Unreleased
+## [1.3.3](https://github.com/mdjastrzebski/test-renderer/compare/v1.3.2...v1.3.3) (2026-12-07)
 
 ### Features
 
-- `createPortal` renders into portal containers (for now, only portal containers: to render into an element or `root.container`, attach a portal container to it). Portal content is part of the root's tree: its `parent` is the target
-- `flushSync` commits updates synchronously, also inside `act()`
-- `createContainer(type, props?)` creates portal containers: native views that hold React content, which test code attaches, moves and detaches with `attachContainer(container, parent, index?)` and `detachContainer(container)`. A container needs no root: it joins one when it's first attached or rendered into. For now, containers attach to elements or `root.container`, not to other containers. Like `root.container`, a portal container is a `TestInstance` with no fiber, and once attached it shows up in the tree like an element. Existing types and APIs don't change
+- `createPortal`, portal containers (`createContainer`, `attachContainer`, `detachContainer`) and `flushSync` ([#65](https://github.com/mdjastrzebski/test-renderer/issues/65)) ([4599c59](https://github.com/mdjastrzebski/test-renderer/commit/4599c596e9eeaf9b8e12729c82f61f7fb9024c15))
+
+## [1.3.2](https://github.com/mdjastrzebski/test-renderer/compare/v1.3.1...v1.3.2) (2026-12-02)
+
+### Features
+
+- `createRefValue` root option to customize host element ref values, and `TestInstance.refValue` ([#62](https://github.com/mdjastrzebski/test-renderer/issues/62)) ([b5f87c5](https://github.com/mdjastrzebski/test-renderer/commit/b5f87c54ac543bb000c8167c9a72401514fc4c82))
+
+### Other Changes
+
+- Declared `engines.node >= 22`
+
+### Documentation
+
+- Documented that `unstable_fiber` may be stale
+
+## [1.3.1](https://github.com/mdjastrzebski/test-renderer/compare/v1.3.0...v1.3.1) (2026-10-12)
+
+### Bug Fixes
+
+- Resolve `react-reconciler/constants` in the ESM build ([#60](https://github.com/mdjastrzebski/test-renderer/issues/60)) ([fa216e6](https://github.com/mdjastrzebski/test-renderer/commit/fa216e6cf9fa7f82390350a7260785b83d91c29d))
+
+### Dependency Upgrades
+
+- Updated `@types/react-reconciler` to `~0.34` ([#59](https://github.com/mdjastrzebski/test-renderer/issues/59))
 
 ## [1.3.0](https://github.com/mdjastrzebski/test-renderer/compare/v1.2.0...v1.3.0) (2026-09-17)
 
