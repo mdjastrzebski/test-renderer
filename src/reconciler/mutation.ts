@@ -6,6 +6,7 @@ import {
   appendChildToParent,
   clearOwnChildren,
   formatInstanceType,
+  getValidationParent,
   insertBeforeChild,
   removeChildFromParent,
 } from "./utils";
@@ -92,6 +93,10 @@ export const mutationHostConfig = {
   commitTextUpdate(textInstance: TextInstance, oldText: string, newText: string): void {
     mark("reconciler/commitTextUpdate", { oldText, newText });
 
+    textInstance.root.config.validateText?.({
+      text: newText,
+      parent: getValidationParent(textInstance),
+    });
     textInstance.text = newText;
   },
 
@@ -108,6 +113,11 @@ export const mutationHostConfig = {
   ): void {
     mark("reconciler/commitUpdate", { type });
 
+    instance.root.config.validateElement?.({
+      type,
+      props: nextProps,
+      parent: getValidationParent(instance),
+    });
     instance.type = type;
     if (instance.isHidden && instance.root.config.transformHiddenInstanceProps != null) {
       instance.propsBeforeHiding = nextProps;

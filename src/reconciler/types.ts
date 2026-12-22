@@ -12,12 +12,36 @@ export type TransformHiddenInstanceProps = (input: { props: Props; type: Type })
 
 export type CreateRefValue = (instance: TestInstance) => object | null | undefined;
 
+/**
+ * The direct host parent of a validated node: a host element, or the portal container for content
+ * directly inside a portal. `null` directly under the root.
+ */
+export type ValidationParent =
+  | { readonly kind: "element"; readonly type: string }
+  | { readonly kind: "container"; readonly type: string }
+  | null;
+
+/** Describes a host element passed to `validateElement`. */
+export type ElementValidationInfo = {
+  readonly type: string;
+  readonly props: Readonly<Record<string, unknown>>;
+  readonly parent: ValidationParent;
+};
+
+/** Describes a text node passed to `validateText`. */
+export type TextValidationInfo = {
+  readonly text: string;
+  readonly parent: ValidationParent;
+};
+
 export type RootConfig = Pick<
   RootOptions,
   | "textComponentTypes"
   | "publicTextComponentTypes"
   | "transformHiddenInstanceProps"
   | "createRefValue"
+  | "validateElement"
+  | "validateText"
 >;
 
 export type InternalRoot = {
@@ -78,6 +102,7 @@ export type Resource = object;
 export type HostContext = {
   type: string;
   isInsideText: boolean;
+  parent: ValidationParent;
   root: InternalRoot;
 };
 

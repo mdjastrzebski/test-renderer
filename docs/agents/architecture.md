@@ -135,6 +135,20 @@ When changing renderer behavior, start with `src/renderer.ts` and the relevant `
 
 When changing output shape or snapshot behavior, check `src/test-instance.ts` and `src/to-json.ts`.
 
+## Validation callbacks
+
+`validateElement` and `validateText` run at the start of node creation (`core.ts`) and updates
+(`mutation.ts`).
+
+- They run on creation, not on attach, so the component stack starts at the rejected node and
+  initial errors are thrown before anything is committed.
+- On updates they run during commit, before the instance changes. A rejected update leaves that
+  node's old props or text, but other mutations from the same commit may already be applied.
+- `parent` comes from `HostContext.parent` on creation (no parent yet) and from the instance's `parent` on updates
+  (no host context in commit methods). Both must agree.
+- `HostContext.parent` is `null` at the root. Don't compare type names: an element or a portal
+  container can also be called `ROOT`, and both can share a type, which is why `parent` has a `kind`.
+
 ## View transitions
 
 There is nothing to paint, so naming is a no-op and `wasInstanceInViewport` is always `true`.

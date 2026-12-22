@@ -6,6 +6,7 @@ import type {
   InternalRoot,
   RootConfig,
   TextInstance,
+  ValidationParent,
 } from "./types";
 
 export const nodeToInstanceMap = new WeakMap<object, Instance>();
@@ -48,6 +49,19 @@ export function isRootContainer(node: InternalNode | undefined): node is Contain
 
 export function isPortalContainer(node: InternalNode | undefined): node is Container {
   return node?.tag === Tag.Container && node.root?.container !== node;
+}
+
+export function getValidationParent(node: Instance | TextInstance): ValidationParent {
+  const parent = node.parent;
+  if (parent?.tag === Tag.Instance) {
+    return { kind: "element", type: parent.type };
+  }
+
+  if (parent !== null && isPortalContainer(parent)) {
+    return { kind: "container", type: parent.type };
+  }
+
+  return null;
 }
 
 export function bindContainerToRoot(container: Container, root: InternalRoot): void {

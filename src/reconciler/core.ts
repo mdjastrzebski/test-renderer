@@ -14,6 +14,7 @@ import type {
   TestHostConfig,
   TextInstance,
   Type,
+  ValidationParent,
 } from "./types";
 import {
   appendChildToParent,
@@ -50,6 +51,12 @@ export const coreHostConfig = {
   ): Instance {
     mark("reconciler/createInstance", { type });
 
+    hostContext.root.config.validateElement?.({
+      type,
+      props,
+      parent: hostContext.parent,
+    });
+
     return {
       tag: Tag.Instance,
       type,
@@ -79,6 +86,8 @@ export const coreHostConfig = {
         formatTextOutsideTextComponentMessage(text, componentTypes, hostContext.type),
       );
     }
+
+    root.config.validateText?.({ text, parent: hostContext.parent });
 
     return {
       tag: Tag.Text,
@@ -122,6 +131,7 @@ export const coreHostConfig = {
 
     let root: InternalRoot;
     let type = hostContainer.type;
+    let parent: ValidationParent = null;
     if (isRootContainer(hostContainer)) {
       root = getRoot(hostContainer);
       workInProgressRoot = root;
@@ -137,11 +147,14 @@ export const coreHostConfig = {
           "createPortal(...): the target belongs to a different root. Render the portal into a portal container of the same root.",
         );
       }
+
+      parent = { kind: "container", type };
     }
 
     return {
       type,
       isInsideText: false,
+      parent,
       root,
     };
   },
@@ -150,7 +163,12 @@ export const coreHostConfig = {
     mark("reconciler/getChildHostContext", { type });
 
     const isInsideText = Boolean(parentHostContext.root.config.textComponentTypes?.includes(type));
-    return { ...parentHostContext, type: type, isInsideText };
+    return {
+      ...parentHostContext,
+      type: type,
+      isInsideText,
+      parent: { kind: "element", type },
+    };
   },
 
   getPublicInstance(instance: Instance | TextInstance): PublicInstance {

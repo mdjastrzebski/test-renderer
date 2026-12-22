@@ -4,7 +4,12 @@ export { createPortal } from "./portal";
 export { createRoot } from "./renderer";
 
 export type { ErrorHandler, ErrorInfo, Root, RootOptions } from "./renderer";
-export type { CreateRefValue } from "./reconciler";
+export type {
+  CreateRefValue,
+  ElementValidationInfo,
+  TextValidationInfo,
+  ValidationParent,
+} from "./reconciler";
 export type { TestInstance, TestNode } from "./test-instance";
 export type { JsonElement, JsonNode } from "./to-json";
 export type { QueryOptions } from "./query-all";
