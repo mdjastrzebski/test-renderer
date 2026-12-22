@@ -50,13 +50,19 @@ const root = createRoot({
 Native renderers reject some trees that this renderer accepts, so tests can pass for code that breaks on a device. These options let a test setup or a testing library reject a host element or a text node at the moment React creates or updates it:
 
 ```ts
-type ValidateElement = (element: {
+type ElementInfo = {
   type: string;
   props: Readonly<Record<string, unknown>>;
   parentType: string | null;
-}) => void;
+};
 
-type ValidateText = (text: { text: string; parentType: string | null }) => void;
+type TextInfo = {
+  text: string;
+  parentType: string | null;
+};
+
+type ValidateElement = (element: ElementInfo) => void;
+type ValidateText = (text: TextInfo) => void;
 ```
 
 ```tsx
@@ -70,7 +76,7 @@ const root = createRoot({
 });
 ```
 
-`type` is the host element's type, such as `"View"`; composite components are never passed. `props` are the element's props as React has them, including `children`. `text` is the text content. Both types are exported.
+`type` is the host element's type, such as `"View"`; composite components are never passed. `props` are the element's props as React has them, including `children`. `text` is the text content. All four types are exported.
 
 - **Timing.** `validateElement` runs before a host element is created, and before changed props are stored on an existing one. `validateText` does the same for text nodes. Neither runs when a node is moved, removed, hidden or shown again. Neither runs for `root.container` or for [portal containers](#createcontainertype-props-attachcontainer-detachcontainer), which React doesn't create, but both run for content rendered into a portal container.
 - **Errors.** Throw to reject; return values are ignored. The thrown value is passed on unchanged and behaves like any React error: the nearest error boundary handles it, or it goes to the root's uncaught error handling and rejects `act()`. This is the same for creation, where the callback runs during render, and for updates, where it runs during commit. A rejected update is not stored.

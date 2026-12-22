@@ -24,10 +24,12 @@ export const TestReconciler = ReactReconciler(hostConfig);
 export type {
   Container,
   CreateRefValue,
+  ElementInfo,
   Instance,
   InternalNode,
   InternalRoot,
   Props,
+  TextInfo,
   TextInstance,
   TransformHiddenInstanceProps,
   ValidateElement,
