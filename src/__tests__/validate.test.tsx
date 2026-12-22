@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import { attachContainer, createContainer } from "../container";
-import type { RootOptions, ValidateElement, ValidateText } from "../index";
+import type { ElementInfo, RootOptions, TextInfo } from "../index";
 import { createPortal } from "../portal";
 import type { Props } from "../reconciler";
 import { createRoot } from "../renderer";
@@ -36,13 +36,13 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 const elementError = new Error("Rejected element");
 const textError = new Error("Rejected text");
 
-const validateElement: ValidateElement = ({ type, props }) => {
+const validateElement = ({ type, props }: ElementInfo) => {
   if (type === "hr" || props.title === "rejected") {
     throw elementError;
   }
 };
 
-const validateText: ValidateText = ({ text }) => {
+const validateText = ({ text }: TextInfo) => {
   if (text === "rejected") {
     throw textError;
   }
@@ -336,7 +336,7 @@ describe("parentType", () => {
 
 describe("with textComponentTypes", () => {
   test("the built-in check runs before validateText", async () => {
-    const validate = jest.fn<ValidateText>();
+    const validate = jest.fn<(text: TextInfo) => void>();
     const root = createRoot({ textComponentTypes: ["Text"], validateText: validate });
 
     await expect(renderWithAct(root, <div>rejected</div>)).rejects.toThrow(
@@ -391,7 +391,7 @@ describe("with transformHiddenInstanceProps", () => {
     );
   }
 
-  async function renderHidden(validate: ValidateElement) {
+  async function renderHidden(validate: (element: ElementInfo) => void) {
     const root = createRoot({ transformHiddenInstanceProps, validateElement: validate });
     await renderWithAct(root, <App mode="visible" title="first" />);
     await renderWithAct(root, <App mode="hidden" title="first" />);

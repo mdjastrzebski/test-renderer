@@ -22,9 +22,6 @@ export type ElementInfo = {
   parentType: string | null;
 };
 
-/** Callback of the `validateElement` root option. Throw to reject a host element. */
-export type ValidateElement = (element: ElementInfo) => void;
-
 /**
  * Describes a text node passed to `validateText`.
  * `parentType` is the type of the direct host parent, or `null` directly under the root.
@@ -33,9 +30,6 @@ export type TextInfo = {
   text: string;
   parentType: string | null;
 };
-
-/** Callback of the `validateText` root option. Throw to reject a text node. */
-export type ValidateText = (text: TextInfo) => void;
 
 export type RootConfig = Pick<
   RootOptions,

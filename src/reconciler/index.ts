@@ -32,6 +32,4 @@ export type {
   TextInfo,
   TextInstance,
   TransformHiddenInstanceProps,
-  ValidateElement,
-  ValidateText,
 } from "./types";

@@ -6,7 +6,7 @@ All notable changes to `test-renderer` are documented in this file.
 
 ### Features
 
-- `validateElement` and `validateText` root options, with `ValidateElement`, `ValidateText`, `ElementInfo` and `TextInfo` types, to reject a host element or a text node when React creates or updates it
+- `validateElement` and `validateText` root options, with `ElementInfo` and `TextInfo` types, to reject a host element or a text node when React creates or updates it
 
 ### Deprecations
 
