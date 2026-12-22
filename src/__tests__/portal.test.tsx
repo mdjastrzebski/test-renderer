@@ -316,7 +316,7 @@ test("unmounting a portal and then the root leaves no portal children or parent 
 });
 
 test("createPortal rejects targets that are not portal containers", async () => {
-  expect(() => createPortal(<li />, {} as TestInstance)).toThrow(
+  expect(() => createPortal(<li />, {} as unknown as TestInstance)).toThrow(
     "createPortal(...): target must be a portal container from createContainer, but received an object ([object Object]).",
   );
   expect(() => createPortal(<li />, null as unknown as TestInstance)).toThrow("but received null.");

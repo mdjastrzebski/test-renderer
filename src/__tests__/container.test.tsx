@@ -631,7 +631,7 @@ test("attachContainer and detachContainer only accept portal containers", async 
     "detachContainer(...): container must be a portal container from createContainer, but received an element (<list>).",
   );
   expect(() => {
-    detachContainer({} as TestInstance);
+    detachContainer({} as unknown as TestInstance);
   }).toThrow("but received an object ([object Object]).");
   expect(() => {
     detachContainer(list.refValue as TestInstance);
@@ -651,7 +651,7 @@ test("attachContainer and detachContainer only accept portal containers", async 
   ).toBe(TypeError);
   expect(
     getErrorClass(() => {
-      detachContainer({} as TestInstance);
+      detachContainer({} as unknown as TestInstance);
     }),
   ).toBe(TypeError);
 });

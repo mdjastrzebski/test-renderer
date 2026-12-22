@@ -61,7 +61,7 @@
     "@types/jest": "^30.0.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
-    "eslint": "^10.12.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "jest": "^30.5.2",
     "oxfmt": "^0.72.0",
@@ -70,7 +70,7 @@
     "ts-jest": "^29.4.15",
     "tsdown": "^0.23.1",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.71.1"
+    "typescript-eslint": "^8.77.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"

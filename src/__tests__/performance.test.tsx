@@ -1,4 +1,4 @@
-import type { PerformanceMark, PerformanceMeasure } from "node:perf_hooks";
+import type { PerformanceEntry } from "node:perf_hooks";
 import { afterEach, beforeEach, describe, expect, test } from "@jest/globals";
 import * as React from "react";
 
@@ -15,12 +15,12 @@ afterEach(() => {
   performance.clearMeasures();
 });
 
-function getPerfMarks(): PerformanceMark[] {
-  return performance.getEntriesByType("mark") as PerformanceMark[];
+function getPerfMarks(): PerformanceEntry[] {
+  return performance.getEntriesByType("mark");
 }
 
-function getPerfMeasures(): PerformanceMeasure[] {
-  return performance.getEntriesByType("measure") as PerformanceMeasure[];
+function getPerfMeasures(): PerformanceEntry[] {
+  return performance.getEntriesByType("measure");
 }
 
 describe("performance metrics", () => {
