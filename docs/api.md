@@ -79,7 +79,21 @@ const root = createRoot({
 });
 ```
 
-`type` is the host element's type, such as `"View"`; composite components are never passed. `props` are the element's props as React has them, including `children`. `text` is the text content. `ValidateElementInfo` and `ValidateTextInfo` are exported.
+`type` is the host element's type, such as `"View"`; composite components are never passed. `props` are the element's props as React has them, including `children`. `text` is the text content.
+
+`ValidateElementInfo` and `ValidateTextInfo` are exported, so you can type a rule defined outside `createRoot`:
+
+```tsx
+import { createRoot, type ValidateElementInfo } from "test-renderer";
+
+function validateScrollView({ type, parentType }: ValidateElementInfo) {
+  if (parentType === "ScrollView" && type !== "ScrollViewContent") {
+    throw new Error(`ScrollView only accepts ScrollViewContent. Got <${type}>.`);
+  }
+}
+
+const root = createRoot({ validateElement: validateScrollView });
+```
 
 - **Timing.** `validateElement` runs before a host element is created, and before new props are stored on an existing one. React compares props by reference, so this can be on any re-render, even when no prop value changed. `validateText` runs before a text node is created, and before changed text is stored on an existing one. Moving, removing, hiding or showing a node doesn't trigger them by itself, but a re-render that does so can also pass new props. Neither runs for `root.container` or for [portal containers](#createcontainertype-props-attachcontainer-detachcontainer), which React doesn't create, but both run for content rendered into a portal container.
 - **Errors.** Throw to reject; return values are ignored. The thrown value is passed on unchanged and behaves like any React error: the nearest error boundary handles it, or it goes to the root's uncaught error handling and rejects `act()`. This is the same for creation, where the callback runs during render, and for updates, where it runs during commit. A rejected update is not stored. When one commit has several rejected updates and no error boundary, `act()` rejects with an `AggregateError` that holds them all.
