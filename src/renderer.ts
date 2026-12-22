@@ -4,10 +4,10 @@ import { ConcurrentRoot } from "react-reconciler/constants.js";
 import { measureEnd, measureStart } from "./performance";
 import type {
   CreateRefValue,
-  ElementInfo,
   InternalRoot,
-  TextInfo,
   TransformHiddenInstanceProps,
+  ValidateElementInfo,
+  ValidateTextInfo,
 } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { createInternalRoot, markRootUnmounted } from "./reconciler/utils";
@@ -62,7 +62,7 @@ export type RootOptions = {
    * Must be synchronous and free of side effects: React may call it more than once for the same
    * element, also for elements it never shows.
    */
-  validateElement?: (element: ElementInfo) => void;
+  validateElement?: (element: ValidateElementInfo) => void;
 
   /**
    * Rejects a text node by throwing. Runs before a text node is created, and before changed text is
@@ -71,7 +71,7 @@ export type RootOptions = {
    * Must be synchronous and free of side effects: React may call it more than once for the same
    * text, also for text it never shows.
    */
-  validateText?: (text: TextInfo) => void;
+  validateText?: (text: ValidateTextInfo) => void;
 
   /** Callback called when React catches an error in an Error Boundary. Called with the error caught by the Error Boundary, and an errorInfo object containing the componentStack. */
   onCaughtError?: ErrorHandler;

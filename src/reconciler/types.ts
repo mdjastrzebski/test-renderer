@@ -16,7 +16,7 @@ export type CreateRefValue = (instance: TestInstance) => object | null | undefin
  * Describes a host element passed to `validateElement`.
  * `parentType` is the type of the direct host parent, or `null` directly under the root.
  */
-export type ElementInfo = {
+export type ValidateElementInfo = {
   type: string;
   props: Readonly<Record<string, unknown>>;
   parentType: string | null;
@@ -26,7 +26,7 @@ export type ElementInfo = {
  * Describes a text node passed to `validateText`.
  * `parentType` is the type of the direct host parent, or `null` directly under the root.
  */
-export type TextInfo = {
+export type ValidateTextInfo = {
   text: string;
   parentType: string | null;
 };
