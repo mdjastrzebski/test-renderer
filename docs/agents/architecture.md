@@ -142,11 +142,12 @@ When changing output shape or snapshot behavior, check `src/test-instance.ts` an
 
 - They run on creation, not on attach, so the component stack starts at the rejected node and
   initial errors are thrown before anything is committed.
-- On updates they run before the instance changes, so a rejected update leaves the old state.
-- `parentType` comes from `HostContext` on creation (no parent yet) and from `parent` on updates
+- On updates they run during commit, before the instance changes. A rejected update leaves that
+  node's old props or text, but other mutations from the same commit may already be applied.
+- `parent` comes from `HostContext.parent` on creation (no parent yet) and from the instance's `parent` on updates
   (no host context in commit methods). Both must agree.
-- `HostContext.isRoot` marks the root. Don't compare type names: an element or a portal container
-  can also be called `ROOT`.
+- `HostContext.parent` is `null` at the root. Don't compare type names: an element or a portal
+  container can also be called `ROOT`, and both can share a type, which is why `parent` has a `kind`.
 
 ## View transitions
 

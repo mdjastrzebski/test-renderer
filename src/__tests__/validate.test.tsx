@@ -10,7 +10,12 @@ import {
 } from "react";
 
 import { attachContainer, createContainer } from "../container";
-import type { RootOptions, ValidateElementInfo, ValidateTextInfo } from "../index";
+import type {
+  ElementValidationInfo,
+  RootOptions,
+  TextValidationInfo,
+  ValidationParent,
+} from "../index";
 import { createPortal } from "../portal";
 import type { Props } from "../reconciler";
 import { createRoot } from "../renderer";
@@ -36,13 +41,13 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 const elementError = new Error("Rejected element");
 const textError = new Error("Rejected text");
 
-const validateElement = ({ type, props }: ValidateElementInfo) => {
+const validateElement = ({ type, props }: ElementValidationInfo) => {
   if (type === "hr" || props.title === "rejected") {
     throw elementError;
   }
 };
 
-const validateText = ({ text }: ValidateTextInfo) => {
+const validateText = ({ text }: TextValidationInfo) => {
   if (text === "rejected") {
     throw textError;
   }
@@ -224,29 +229,48 @@ test("a rejected text update keeps the old text", async () => {
   expect(element.children).toEqual(["allowed"]);
 });
 
-describe("parentType", () => {
-  function recordParentTypes() {
-    let parentTypes: Record<string, string | null> = {};
+test("a rejected update does not undo other updates from the same commit", async () => {
+  const root = createRoot({ validateElement });
+  const render = (first: string, second: string) =>
+    renderWithAct(
+      root,
+      <>
+        <div title={first} />
+        <div title={second} />
+      </>,
+    );
+  await render("old", "old");
+  const [first, second] = root.container.queryAll((node) => node.type === "div");
+
+  await expect(render("new", "rejected")).rejects.toBe(elementError);
+
+  expect(first.props.title).toBe("new");
+  expect(second.props.title).toBe("old");
+});
+
+describe("parent", () => {
+  function recordParents() {
+    let parents: Record<string, ValidationParent> = {};
     const root = createRoot({
-      validateElement: ({ props, parentType }) => {
-        parentTypes[String(props.id)] = parentType;
+      validateElement: ({ props, parent }) => {
+        parents[String(props.id)] = parent;
       },
-      validateText: ({ text, parentType }) => {
-        parentTypes[text] = parentType;
+      validateText: ({ text, parent }) => {
+        parents[text] = parent;
       },
     });
 
     async function renderAndRecord(element: ReactElement) {
-      parentTypes = {};
+      parents = {};
       await renderWithAct(root, element);
-      return parentTypes;
+      return parents;
     }
 
     return { root, renderAndRecord };
   }
 
-  test("is the direct host parent's type on creation and updates", async () => {
-    const { renderAndRecord } = recordParentTypes();
+  test("is the direct host parent on creation and updates", async () => {
+    const { renderAndRecord } = recordParents();
     const cell = createContainer("Cell");
 
     function Label({ children }: { children: ReactNode }) {
@@ -281,11 +305,11 @@ describe("parentType", () => {
     const expected = (version: string) => ({
       [`root text ${version}`]: null,
       top: null,
-      nested: "div",
-      [`nested text ${version}`]: "span",
-      [`portal text ${version}`]: "Cell",
-      portal: "Cell",
-      "portal nested": "li",
+      nested: { kind: "element", type: "div" },
+      [`nested text ${version}`]: { kind: "element", type: "span" },
+      [`portal text ${version}`]: { kind: "container", type: "Cell" },
+      portal: { kind: "container", type: "Cell" },
+      "portal nested": { kind: "element", type: "li" },
     });
 
     expect(await renderAndRecord(<App version="1" />)).toEqual(expected("1"));
@@ -293,9 +317,9 @@ describe("parentType", () => {
   });
 
   test.each(["ROOT", ""])(
-    "is %j, not null, inside an element or portal container of that type",
+    "has type %j, and is not null, inside an element or portal container of that type",
     async (type) => {
-      const { root, renderAndRecord } = recordParentTypes();
+      const { root, renderAndRecord } = recordParents();
       const cell = createContainer(type);
 
       function App({ version }: { version: string }) {
@@ -321,10 +345,10 @@ describe("parentType", () => {
 
       const expected = (version: string) => ({
         host: null,
-        child: type || "View",
-        [`child text ${version}`]: type || "View",
-        "portal child": type,
-        [`portal text ${version}`]: type,
+        child: { kind: "element", type: type || "View" },
+        [`child text ${version}`]: { kind: "element", type: type || "View" },
+        "portal child": { kind: "container", type },
+        [`portal text ${version}`]: { kind: "container", type },
       });
 
       expect(await renderAndRecord(<App version="1" />)).toEqual(expected("1"));
@@ -336,7 +360,7 @@ describe("parentType", () => {
 
 describe("with textComponentTypes", () => {
   test("the built-in check runs before validateText", async () => {
-    const validate = jest.fn<(text: ValidateTextInfo) => void>();
+    const validate = jest.fn<(text: TextValidationInfo) => void>();
     const root = createRoot({ textComponentTypes: ["Text"], validateText: validate });
 
     await expect(renderWithAct(root, <div>rejected</div>)).rejects.toThrow(
@@ -354,11 +378,11 @@ describe("with textComponentTypes", () => {
   });
 });
 
-test("validateText can replace publicTextComponentTypes with a custom message", async () => {
+test("validateText can replace textComponentTypes with a custom message", async () => {
   const textComponentTypes = ["RCTText", "RCTVirtualText"];
   const root = createRoot({
-    validateText: ({ text, parentType }) => {
-      if (parentType === null || !textComponentTypes.includes(parentType)) {
+    validateText: ({ text, parent }) => {
+      if (parent?.kind !== "element" || !textComponentTypes.includes(parent.type)) {
         throw new Error(`Wrap "${text}" in <Text>.`);
       }
     },
@@ -375,6 +399,9 @@ test("validateText can replace publicTextComponentTypes with a custom message", 
 
   await expect(renderWithAct(root, <div>Hello!</div>)).rejects.toThrow('Wrap "Hello!" in <Text>.');
   await expect(renderWithAct(root, <>Loose</>)).rejects.toThrow('Wrap "Loose" in <Text>.');
+
+  const portal = createPortal("In portal", createContainer("RCTText"));
+  await expect(renderWithAct(root, <>{portal}</>)).rejects.toThrow('Wrap "In portal" in <Text>.');
 });
 
 describe("with transformHiddenInstanceProps", () => {
@@ -391,7 +418,7 @@ describe("with transformHiddenInstanceProps", () => {
     );
   }
 
-  async function renderHidden(validate: (element: ValidateElementInfo) => void) {
+  async function renderHidden(validate: (element: ElementValidationInfo) => void) {
     const root = createRoot({ transformHiddenInstanceProps, validateElement: validate });
     await renderWithAct(root, <App mode="visible" title="first" />);
     await renderWithAct(root, <App mode="hidden" title="first" />);

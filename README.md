@@ -96,8 +96,7 @@ await act(async () => {
 
 Optional configuration passed to `createRoot`. Common options:
 
-- `textComponentTypes`: Host component types allowed to contain text nodes (useful for simulating React Native's text rendering rules).
-- `publicTextComponentTypes`: **Deprecated.** Host component types named in the `textComponentTypes` error. [Use `validateText` instead](./docs/api.md#migrating-from-publictextcomponenttypes).
+- `textComponentTypes` / `publicTextComponentTypes`: Host component types allowed to contain text nodes (useful for simulating React Native's text rendering rules).
 - `validateElement` / `validateText`: Reject a host element or a text node by throwing when React creates or updates it (for example, to simulate native nesting rules). See the [API Reference](./docs/api.md#validateelement-and-validatetext).
 - `createRefValue`: Supplies the values refs to host elements receive, instead of their `TestInstance` (for example, mock native views). See the [API Reference](./docs/api.md#createrefvalue).
 - `isStrictMode`: Enable React Strict Mode.

@@ -4,10 +4,10 @@ import { ConcurrentRoot } from "react-reconciler/constants.js";
 import { measureEnd, measureStart } from "./performance";
 import type {
   CreateRefValue,
+  ElementValidationInfo,
   InternalRoot,
+  TextValidationInfo,
   TransformHiddenInstanceProps,
-  ValidateElementInfo,
-  ValidateTextInfo,
 } from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { createInternalRoot, markRootUnmounted } from "./reconciler/utils";
@@ -34,8 +34,6 @@ export type RootOptions = {
   /**
    * Host component types to display to users in the error message when they try to render text outside of `textComponentTypes`.
    * Defaults to `textComponentTypes`, but you may want to override the components mentioned in the error message.
-   *
-   * @deprecated To customize the error message, use `validateText` instead of `textComponentTypes`.
    */
   publicTextComponentTypes?: string[];
 
@@ -59,19 +57,23 @@ export type RootOptions = {
    * Rejects a host element by throwing. Runs before a host element is created, and before new
    * props are stored on an existing one, which can be on any re-render, even when no prop value
    * changed. The thrown value is handled like any React error.
+   * Creation is validated during render, updates during commit: a rejected update keeps this
+   * element's old props, but other changes from the same commit may already be applied.
    * Must be synchronous and free of side effects: React may call it more than once for the same
    * element, also for elements it never shows.
    */
-  validateElement?: (element: ValidateElementInfo) => void;
+  validateElement?: (element: ElementValidationInfo) => void;
 
   /**
    * Rejects a text node by throwing. Runs before a text node is created, and before changed text is
    * stored on an existing one. The thrown value is handled like any React error. When creating
    * text, the `textComponentTypes` check runs first.
+   * Creation is validated during render, updates during commit: a rejected update keeps this
+   * node's old text, but other changes from the same commit may already be applied.
    * Must be synchronous and free of side effects: React may call it more than once for the same
    * text, also for text it never shows.
    */
-  validateText?: (text: ValidateTextInfo) => void;
+  validateText?: (text: TextValidationInfo) => void;
 
   /** Callback called when React catches an error in an Error Boundary. Called with the error caught by the Error Boundary, and an errorInfo object containing the componentStack. */
   onCaughtError?: ErrorHandler;
@@ -120,7 +122,6 @@ export function createRoot(options?: RootOptions): Root {
 
   let root: InternalRoot | null = createInternalRoot({
     textComponentTypes: options?.textComponentTypes,
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major
     publicTextComponentTypes: options?.publicTextComponentTypes,
     transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
     createRefValue: options?.createRefValue,

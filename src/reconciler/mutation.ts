@@ -6,7 +6,7 @@ import {
   appendChildToParent,
   clearOwnChildren,
   formatInstanceType,
-  getParentType,
+  getValidationParent,
   insertBeforeChild,
   removeChildFromParent,
 } from "./utils";
@@ -95,7 +95,7 @@ export const mutationHostConfig = {
 
     textInstance.root.config.validateText?.({
       text: newText,
-      parentType: getParentType(textInstance),
+      parent: getValidationParent(textInstance),
     });
     textInstance.text = newText;
   },
@@ -116,7 +116,7 @@ export const mutationHostConfig = {
     instance.root.config.validateElement?.({
       type,
       props: nextProps,
-      parentType: getParentType(instance),
+      parent: getValidationParent(instance),
     });
     instance.type = type;
     if (instance.isHidden && instance.root.config.transformHiddenInstanceProps != null) {

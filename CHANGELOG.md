@@ -6,11 +6,7 @@ All notable changes to `test-renderer` are documented in this file.
 
 ### Features
 
-- `validateElement` and `validateText` root options, with `ValidateElementInfo` and `ValidateTextInfo` types, to reject a host element or a text node when React creates or updates it
-
-### Deprecations
-
-- `publicTextComponentTypes` root option: it keeps working, but to customize the error message, use `validateText` instead of `textComponentTypes`
+- `validateElement` and `validateText` root options, with `ElementValidationInfo`, `TextValidationInfo` and `ValidationParent` types, to reject a host element or a text node when React creates or updates it
 
 ## [1.3.3](https://github.com/mdjastrzebski/test-renderer/compare/v1.3.2...v1.3.3) (2026-12-07)
 

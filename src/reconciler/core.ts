@@ -14,6 +14,7 @@ import type {
   TestHostConfig,
   TextInstance,
   Type,
+  ValidationParent,
 } from "./types";
 import {
   appendChildToParent,
@@ -25,10 +26,6 @@ import {
 } from "./utils";
 
 let workInProgressRoot: InternalRoot | null = null;
-
-function getHostContextParentType(hostContext: HostContext): string | null {
-  return hostContext.isRoot ? null : hostContext.type;
-}
 
 const injectIntoDevToolsOnlyFields = {
   rendererPackageName: "test-renderer",
@@ -57,7 +54,7 @@ export const coreHostConfig = {
     hostContext.root.config.validateElement?.({
       type,
       props,
-      parentType: getHostContextParentType(hostContext),
+      parent: hostContext.parent,
     });
 
     return {
@@ -83,7 +80,6 @@ export const coreHostConfig = {
 
     const root = hostContext.root;
     if (root.config.textComponentTypes && !hostContext.isInsideText) {
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major
       const componentTypes = root.config.publicTextComponentTypes ?? root.config.textComponentTypes;
 
       throw new Error(
@@ -91,7 +87,7 @@ export const coreHostConfig = {
       );
     }
 
-    root.config.validateText?.({ text, parentType: getHostContextParentType(hostContext) });
+    root.config.validateText?.({ text, parent: hostContext.parent });
 
     return {
       tag: Tag.Text,
@@ -135,8 +131,8 @@ export const coreHostConfig = {
 
     let root: InternalRoot;
     let type = hostContainer.type;
-    const isRoot = isRootContainer(hostContainer);
-    if (isRoot) {
+    let parent: ValidationParent = null;
+    if (isRootContainer(hostContainer)) {
       root = getRoot(hostContainer);
       workInProgressRoot = root;
       type = "ROOT";
@@ -151,12 +147,14 @@ export const coreHostConfig = {
           "createPortal(...): the target belongs to a different root. Render the portal into a portal container of the same root.",
         );
       }
+
+      parent = { kind: "container", type };
     }
 
     return {
       type,
       isInsideText: false,
-      isRoot,
+      parent,
       root,
     };
   },
@@ -165,7 +163,12 @@ export const coreHostConfig = {
     mark("reconciler/getChildHostContext", { type });
 
     const isInsideText = Boolean(parentHostContext.root.config.textComponentTypes?.includes(type));
-    return { ...parentHostContext, type: type, isInsideText, isRoot: false };
+    return {
+      ...parentHostContext,
+      type: type,
+      isInsideText,
+      parent: { kind: "element", type },
+    };
   },
 
   getPublicInstance(instance: Instance | TextInstance): PublicInstance {
