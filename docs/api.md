@@ -47,7 +47,19 @@ const root = createRoot({
 
 ### `validateElement` and `validateText`
 
-Native renderers reject some trees that this renderer accepts, so tests can pass for code that breaks on a device. These options let a test setup or a testing library reject a host element or a text node at the moment React creates or updates it:
+Reject a host element or a text node by throwing, for example to simulate the nesting rules of a native renderer:
+
+```tsx
+import { createRoot, type ValidateElementInfo } from "test-renderer";
+
+function validateElement({ type, parentType }: ValidateElementInfo) {
+  if (parentType === "ScrollView" && type !== "ScrollViewContent") {
+    throw new Error(`ScrollView only accepts ScrollViewContent. Got <${type}>.`);
+  }
+}
+
+const root = createRoot({ validateElement });
+```
 
 ```ts
 type ValidateElementInfo = {
@@ -60,80 +72,35 @@ type ValidateTextInfo = {
   text: string;
   parentType: string | null;
 };
-
-type RootOptions = {
-  // ...other options
-  validateElement?: (element: ValidateElementInfo) => void;
-  validateText?: (text: ValidateTextInfo) => void;
-};
 ```
 
-```tsx
-const root = createRoot({
-  textComponentTypes: ["Text"],
-  validateElement: ({ type, parentType }) => {
-    if (parentType === "ScrollView" && type !== "ScrollViewContent") {
-      throw new Error(`ScrollView only accepts ScrollViewContent. Got <${type}>.`);
-    }
-  },
-});
-```
-
-`type` is the host element's type, such as `"View"`; composite components are never passed. `props` are the element's props as React has them, including `children`. `text` is the text content.
-
-`ValidateElementInfo` and `ValidateTextInfo` are exported, so you can type a rule defined outside `createRoot`:
-
-```tsx
-import { createRoot, type ValidateElementInfo } from "test-renderer";
-
-function validateScrollView({ type, parentType }: ValidateElementInfo) {
-  if (parentType === "ScrollView" && type !== "ScrollViewContent") {
-    throw new Error(`ScrollView only accepts ScrollViewContent. Got <${type}>.`);
-  }
-}
-
-const root = createRoot({ validateElement: validateScrollView });
-```
-
-- **Timing.** `validateElement` runs before a host element is created, and before new props are stored on an existing one. React compares props by reference, so this can be on any re-render, even when no prop value changed. `validateText` runs before a text node is created, and before changed text is stored on an existing one. Moving, removing, hiding or showing a node doesn't trigger them by itself, but a re-render that does so can also pass new props. Neither runs for `root.container` or for [portal containers](#createcontainertype-props-attachcontainer-detachcontainer), which React doesn't create, but both run for content rendered into a portal container.
-- **Errors.** Throw to reject; return values are ignored. The thrown value is passed on unchanged and behaves like any React error: the nearest error boundary handles it, or it goes to the root's uncaught error handling and rejects `act()`. This is the same for creation, where the callback runs during render, and for updates, where it runs during commit. A rejected update is not stored. When one commit has several rejected updates and no error boundary, `act()` rejects with an `AggregateError` that holds them all.
-- **Hidden `Activity` trees.** React holds back errors thrown while rendering a hidden `<Activity>` until it is shown. An element or text node rejected on creation there doesn't reject `act()` or reach an error boundary before that.
-- **`parentType`.** The type of the direct host parent, looking through fragments and composite components. It is `null` directly under the root, and the portal container's type directly inside a portal.
-- **No side effects.** Callbacks must be synchronous and free of side effects. React may call them more than once for the same node, and for nodes it never shows (a retried or suspended render).
-- **No tree access.** The callbacks get no `TestInstance`, and nothing about the parent besides its type: on the first render, children are created before their parent.
-- **No child count or sibling rules.** A rule such as "accepts one child" can't be expressed, because siblings are incomplete when the callbacks run. Counting `props.children` is only an approximation: it counts React elements, not the host elements they render.
-- **`textComponentTypes`.** Its check runs first when text is created. If it throws, `validateText` isn't called. Text it accepts still reaches `validateText`.
-- **`transformHiddenInstanceProps`.** When a hidden element updates, `validateElement` gets the original props, not the transformed ones.
+- **`parentType`** is the type of the closest host parent: `null` at the root, the container's type directly inside a portal.
+- **Timing.** Callbacks run before a node is created or updated. `validateElement` can run on any re-render, even when no prop value changed.
+- **Errors** behave like any React error: an error boundary handles them, or `act()` rejects. Inside a hidden `<Activity>`, React holds back creation errors until the tree is shown.
+- **No side effects.** Callbacks must be synchronous and pure. React may call them several times for one node, or for nodes it never shows.
+- **No child count or sibling rules.** Siblings are incomplete when callbacks run, and `props.children` holds React elements, not the host elements they render.
+- **Other options.** The `textComponentTypes` check runs before `validateText`. For hidden elements, `validateElement` gets the props from before `transformHiddenInstanceProps`.
 
 #### Migrating from `publicTextComponentTypes`
 
-`publicTextComponentTypes` is deprecated: it only changes the wording of the `textComponentTypes` error. It keeps working, but `validateText` gives you the whole message. Use it _instead of_ `textComponentTypes`, because with both set the built-in error comes first.
+Replace both `textComponentTypes` and `publicTextComponentTypes` with `validateText`:
 
 ```ts
 // Before
-const root = createRoot({
+createRoot({
   textComponentTypes: ["RCTText", "RCTVirtualText"],
   publicTextComponentTypes: ["Text"],
 });
-```
 
-```ts
 // After
-const textComponentTypes = ["RCTText", "RCTVirtualText"];
-
-const root = createRoot({
+createRoot({
   validateText: ({ text, parentType }) => {
-    if (parentType === null || !textComponentTypes.includes(parentType)) {
-      const location = parentType === null ? "at the root" : `within a <${parentType}> component`;
-      throw new Error(
-        `Text strings must be rendered within a <Text> component. Detected attempt to render "${text}" string ${location}.`,
-      );
+    if (parentType !== "RCTText" && parentType !== "RCTVirtualText") {
+      throw new Error(`Text "${text}" must be rendered within a <Text> component.`);
     }
   },
 });
 ```
-
-One difference: `textComponentTypes` rejects text directly inside a portal whatever the container's type, while this callback accepts it when the container's type is in the list.
 
 ## `createPortal(children, target, key?)`
 

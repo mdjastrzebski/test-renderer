@@ -137,20 +137,16 @@ When changing output shape or snapshot behavior, check `src/test-instance.ts` an
 
 ## Validation callbacks
 
-The `validateElement` and `validateText` root options run in `createInstance` and
-`createTextInstance` (`core.ts`), and in `commitUpdate` and `commitTextUpdate` (`mutation.ts`).
+`validateElement` and `validateText` run at the start of node creation (`core.ts`) and updates
+(`mutation.ts`).
 
-- They run on creation, not when a child is attached: the component stack then starts at the
-  rejected node, and initial errors are thrown before anything is committed. A host element's
-  parent can't change without recreating it, so no nesting error is missed.
-- On updates they run before anything on the instance changes, so a rejected update leaves the old
-  state. `validateElement` gets React's props, not those from `transformHiddenInstanceProps`.
-- `parentType` comes from `HostContext` on creation, because the node has no parent yet, and from
-  the instance's `parent` on updates (`getParentType` in `utils.ts`), because React passes no host
-  context to commit methods. Both must give the same value for the same node.
-- `HostContext.isRoot` marks the root, where `parentType` is `null`. Don't compare type names
-  instead: an element or a portal container can also be called `ROOT`, the name the built-in text
-  error shows for the root.
+- They run on creation, not on attach, so the component stack starts at the rejected node and
+  initial errors are thrown before anything is committed.
+- On updates they run before the instance changes, so a rejected update leaves the old state.
+- `parentType` comes from `HostContext` on creation (no parent yet) and from `parent` on updates
+  (no host context in commit methods). Both must agree.
+- `HostContext.isRoot` marks the root. Don't compare type names: an element or a portal container
+  can also be called `ROOT`.
 
 ## View transitions
 
