@@ -12,6 +12,8 @@ Use Bun to run repository scripts.
 - `bun run format:check` checks formatting with `oxfmt`.
 - `bun run check:dist` loads the built package through its `exports` map with plain Node (ESM and
   CJS, by self-referencing the package name), outside Jest and bundlers, to catch output that only
-  resolves in tooling (e.g. extensionless subpath imports in ESM). Run `bun run build` first.
+  resolves in tooling (e.g. extensionless subpath imports in ESM). It also typechecks a small
+  consumer of the built types under `node16` ESM, `node16` CJS and `bundler` resolution. Run
+  `bun run build` first.
 - `bun run validate` runs typecheck, test, lint, and formatting checks.
 - `bun run validate:fix` runs formatting and lint fixes, then typecheck and tests.
