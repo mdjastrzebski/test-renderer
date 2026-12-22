@@ -12,12 +12,30 @@ export type TransformHiddenInstanceProps = (input: { props: Props; type: Type })
 
 export type CreateRefValue = (instance: TestInstance) => object | null | undefined;
 
+/**
+ * Callback of the `validateElement` root option. Throw to reject a host element.
+ * `parentType` is the type of the direct host parent, or `null` directly under the root.
+ */
+export type ValidateElement = (element: {
+  type: string;
+  props: Readonly<Record<string, unknown>>;
+  parentType: string | null;
+}) => void;
+
+/**
+ * Callback of the `validateText` root option. Throw to reject a text node.
+ * `parentType` is the type of the direct host parent, or `null` directly under the root.
+ */
+export type ValidateText = (text: { text: string; parentType: string | null }) => void;
+
 export type RootConfig = Pick<
   RootOptions,
   | "textComponentTypes"
   | "publicTextComponentTypes"
   | "transformHiddenInstanceProps"
   | "createRefValue"
+  | "validateElement"
+  | "validateText"
 >;
 
 export type InternalRoot = {
@@ -78,6 +96,7 @@ export type Resource = object;
 export type HostContext = {
   type: string;
   isInsideText: boolean;
+  isRoot?: boolean;
   root: InternalRoot;
 };
 

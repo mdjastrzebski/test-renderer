@@ -30,4 +30,6 @@ export type {
   Props,
   TextInstance,
   TransformHiddenInstanceProps,
+  ValidateElement,
+  ValidateText,
 } from "./types";

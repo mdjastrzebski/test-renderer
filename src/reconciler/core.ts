@@ -26,6 +26,10 @@ import {
 
 let workInProgressRoot: InternalRoot | null = null;
 
+function getHostContextParentType(hostContext: HostContext): string | null {
+  return hostContext.isRoot ? null : hostContext.type;
+}
+
 const injectIntoDevToolsOnlyFields = {
   rendererPackageName: "test-renderer",
   rendererVersion: "",
@@ -50,6 +54,12 @@ export const coreHostConfig = {
   ): Instance {
     mark("reconciler/createInstance", { type });
 
+    hostContext.root.config.validateElement?.({
+      type,
+      props,
+      parentType: getHostContextParentType(hostContext),
+    });
+
     return {
       tag: Tag.Instance,
       type,
@@ -73,12 +83,15 @@ export const coreHostConfig = {
 
     const root = hostContext.root;
     if (root.config.textComponentTypes && !hostContext.isInsideText) {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major
       const componentTypes = root.config.publicTextComponentTypes ?? root.config.textComponentTypes;
 
       throw new Error(
         formatTextOutsideTextComponentMessage(text, componentTypes, hostContext.type),
       );
     }
+
+    root.config.validateText?.({ text, parentType: getHostContextParentType(hostContext) });
 
     return {
       tag: Tag.Text,
@@ -122,7 +135,8 @@ export const coreHostConfig = {
 
     let root: InternalRoot;
     let type = hostContainer.type;
-    if (isRootContainer(hostContainer)) {
+    const isRoot = isRootContainer(hostContainer);
+    if (isRoot) {
       root = getRoot(hostContainer);
       workInProgressRoot = root;
       type = "ROOT";
@@ -142,6 +156,7 @@ export const coreHostConfig = {
     return {
       type,
       isInsideText: false,
+      isRoot,
       root,
     };
   },
@@ -150,7 +165,7 @@ export const coreHostConfig = {
     mark("reconciler/getChildHostContext", { type });
 
     const isInsideText = Boolean(parentHostContext.root.config.textComponentTypes?.includes(type));
-    return { ...parentHostContext, type: type, isInsideText };
+    return { ...parentHostContext, type: type, isInsideText, isRoot: false };
   },
 
   getPublicInstance(instance: Instance | TextInstance): PublicInstance {

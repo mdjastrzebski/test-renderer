@@ -2,7 +2,13 @@ import { isValidElement, type ReactElement } from "react";
 import { ConcurrentRoot } from "react-reconciler/constants.js";
 
 import { measureEnd, measureStart } from "./performance";
-import type { CreateRefValue, InternalRoot, TransformHiddenInstanceProps } from "./reconciler";
+import type {
+  CreateRefValue,
+  InternalRoot,
+  TransformHiddenInstanceProps,
+  ValidateElement,
+  ValidateText,
+} from "./reconciler";
 import { TestReconciler } from "./reconciler";
 import { createInternalRoot, markRootUnmounted } from "./reconciler/utils";
 import { TestInstance } from "./test-instance";
@@ -28,6 +34,8 @@ export type RootOptions = {
   /**
    * Host component types to display to users in the error message when they try to render text outside of `textComponentTypes`.
    * Defaults to `textComponentTypes`, but you may want to override the components mentioned in the error message.
+   *
+   * @deprecated To customize the error message, use `validateText` instead of `textComponentTypes`.
    */
   publicTextComponentTypes?: string[];
 
@@ -46,6 +54,23 @@ export type RootOptions = {
    * Return `undefined` to keep the `TestInstance`, or `null` to give refs `null`.
    */
   createRefValue?: CreateRefValue;
+
+  /**
+   * Rejects a host element by throwing. Runs before a host element is created, and before changed
+   * props are stored on an existing one. The thrown value is handled like any React error.
+   * Must be synchronous and free of side effects: React may call it more than once for the same
+   * element, also for elements it never shows.
+   */
+  validateElement?: ValidateElement;
+
+  /**
+   * Rejects a text node by throwing. Runs before a text node is created, and before changed text is
+   * stored on an existing one. The thrown value is handled like any React error. When creating
+   * text, the `textComponentTypes` check runs first.
+   * Must be synchronous and free of side effects: React may call it more than once for the same
+   * text, also for text it never shows.
+   */
+  validateText?: ValidateText;
 
   /** Callback called when React catches an error in an Error Boundary. Called with the error caught by the Error Boundary, and an errorInfo object containing the componentStack. */
   onCaughtError?: ErrorHandler;
@@ -94,9 +119,12 @@ export function createRoot(options?: RootOptions): Root {
 
   let root: InternalRoot | null = createInternalRoot({
     textComponentTypes: options?.textComponentTypes,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major
     publicTextComponentTypes: options?.publicTextComponentTypes,
     transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
     createRefValue: options?.createRefValue,
+    validateElement: options?.validateElement,
+    validateText: options?.validateText,
   });
 
   const hydrationCallbacks = null;

@@ -50,6 +50,11 @@ export function isPortalContainer(node: InternalNode | undefined): node is Conta
   return node?.tag === Tag.Container && node.root?.container !== node;
 }
 
+export function getParentType(node: Instance | TextInstance): string | null {
+  const parent = node.parent;
+  return parent === null || isRootContainer(parent) ? null : parent.type;
+}
+
 export function bindContainerToRoot(container: Container, root: InternalRoot): void {
   if (container.root === null) {
     container.root = root;
