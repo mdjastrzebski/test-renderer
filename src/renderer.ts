@@ -56,8 +56,9 @@ export type RootOptions = {
   createRefValue?: CreateRefValue;
 
   /**
-   * Rejects a host element by throwing. Runs before a host element is created, and before changed
-   * props are stored on an existing one. The thrown value is handled like any React error.
+   * Rejects a host element by throwing. Runs before a host element is created, and before new
+   * props are stored on an existing one, which can be on any re-render, even when no prop value
+   * changed. The thrown value is handled like any React error.
    * Must be synchronous and free of side effects: React may call it more than once for the same
    * element, also for elements it never shows.
    */

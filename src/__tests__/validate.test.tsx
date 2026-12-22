@@ -386,7 +386,7 @@ describe("with transformHiddenInstanceProps", () => {
   function App({ mode, title }: { mode: "hidden" | "visible"; title: string }) {
     return (
       <Activity mode={mode}>
-        <div title={title} />
+        <div title={title} data-title={title} />
       </Activity>
     );
   }
@@ -419,6 +419,6 @@ describe("with transformHiddenInstanceProps", () => {
       elementError,
     );
 
-    expect(element.props.title).toBe("hidden");
+    expect(element.props).toEqual({ title: "hidden", "data-title": "first" });
   });
 });
