@@ -10,7 +10,7 @@ describe("deepEqual", () => {
     expect(deepEqual("a", "b")).toBe(false);
     expect(deepEqual(null, null)).toBe(true);
     expect(deepEqual(null, undefined)).toBe(false);
-    expect(deepEqual(NaN, NaN)).toBe(true);
+    expect(deepEqual(Number.NaN, Number.NaN)).toBe(true);
     expect(deepEqual(0, -0)).toBe(false);
   });
 
