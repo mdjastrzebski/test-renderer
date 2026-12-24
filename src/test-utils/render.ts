@@ -60,16 +60,17 @@ function getEntryData(entry: PerformanceEntry): string {
     return "";
   }
 
-  if (entry.detail == null) {
+  const detail: unknown = entry.detail;
+  if (detail == null) {
     return "";
   }
 
-  if (typeof entry.detail !== "object") {
-    return " " + JSON.stringify(entry.detail);
+  if (typeof detail !== "object") {
+    return " " + JSON.stringify(detail);
   }
 
   const entries = [];
-  for (const [key, value] of Object.entries(entry.detail as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(detail)) {
     entries.push(`${key}=${JSON.stringify(value)}`);
   }
 

@@ -73,14 +73,14 @@ export const viewTransitionHostConfig = {
   },
 
   startViewTransition(
-    _suspendedState: SuspendedState,
+    _suspendedState: SuspendedState | null,
     _rootContainer: Container,
     _transitionTypes: null | string[],
     flushMutationEffects: () => void,
     flushLayoutEffects: () => void,
     flushAfterMutationEffects: () => void,
     flushSpawnedWork: () => void,
-    flushPassiveEffects: () => unknown,
+    flushPassiveEffects: () => void,
     reportError: (error: unknown) => void,
     _onSuspend: ((reason: string) => void) | null,
     onFinish: (() => void) | null,

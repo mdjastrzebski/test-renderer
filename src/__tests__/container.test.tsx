@@ -630,7 +630,8 @@ test("attachContainer and detachContainer only accept portal containers", async 
     "detachContainer(...): container must be a portal container from createContainer, but received an element (<list>).",
   );
   expect(() => {
-    detachContainer({} as unknown as TestInstance);
+    // @ts-expect-error: tests an invalid value
+    detachContainer({});
   }).toThrow("but received an object ([object Object]).");
   expect(() => {
     detachContainer(list.refValue as TestInstance);
@@ -650,7 +651,8 @@ test("attachContainer and detachContainer only accept portal containers", async 
   ).toBe(TypeError);
   expect(
     getErrorClass(() => {
-      detachContainer({} as unknown as TestInstance);
+      // @ts-expect-error: tests an invalid value
+      detachContainer({});
     }),
   ).toBe(TypeError);
 });
@@ -679,10 +681,12 @@ test("attachContainer rejects invalid parents and indexes", async () => {
     "attachContainer(...): parent must be a TestInstance (an element or root.container) or a ref value of an element, but received an object ([object Object]).",
   );
   expect(() => {
-    attachContainer(cell, null as unknown as object);
+    // @ts-expect-error: tests an invalid value
+    attachContainer(cell, null);
   }).toThrow("but received null.");
   expect(() => {
-    attachContainer(cell, "list" as unknown as object);
+    // @ts-expect-error: tests an invalid value
+    attachContainer(cell, "list");
   }).toThrow("but received a string.");
   for (const parent of [{}, null, "list"]) {
     expect(

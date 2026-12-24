@@ -26,7 +26,7 @@ export const suspenseHostConfig = {
     return true;
   },
 
-  startSuspendingCommit() {
+  startSuspendingCommit(): SuspendedState {
     mark("reconciler/startSuspendingCommit");
   },
 

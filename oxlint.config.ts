@@ -7,5 +7,6 @@ export default defineConfig({
   ignorePatterns: ["dist/**", "coverage/**", "references/**", "*.config.{js,ts}"],
   rules: {
     "no-excuses/no-comments": ["error", { jsdoc: "public", entries: ["src/index.ts"] }],
+    "quality/no-unsafe-dictionary-type": "off",
   },
 });
