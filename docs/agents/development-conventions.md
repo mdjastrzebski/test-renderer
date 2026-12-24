@@ -3,26 +3,20 @@
 - Use strict TypeScript.
 - Tests live in `src/__tests__/`.
 - Project tests use `jest` with `ts-jest`.
-- Linting uses ESLint.
-- Formatting uses `oxfmt` through package scripts.
-- No code comments in `src/**` (tests included) and `scripts/**`, enforced by the
-  `local/no-comments` ESLint rule (`eslint-rules/no-comments.js`). Allowed exceptions:
+- Linting uses Oxlint (`.oxlintrc.json`). Rules that need types run through `oxlint-tsgolint`, for
+  `src/**` only.
+- Formatting and import order use `oxfmt` through package scripts.
+- No code comments in `src/**` (tests included) and `scripts/**`. Lint does not check this now.
+  Allowed exceptions:
   - JSDoc (`/** ... */`) directly before a public declaration: anything exported from
-    `src/index.ts` (resolved with the type checker, not the `export` keyword), its public members
-    (not `private`, `protected` or `#private`), and the export statements in `src/index.ts`. JSDoc is allowed there, never required.
-  - Tool directives that ESLint or TypeScript actually read: `eslint-disable` / `eslint-enable`
-    (block comments only), `eslint-disable-line` / `eslint-disable-next-line`, `@ts-expect-error`,
-    `@ts-ignore`, `@ts-nocheck` and `@ts-check` (only before the first token of a file), and
-    `/// <reference ... />` at the top of a file.
+    `src/index.ts`, its public members (not `private`, `protected` or `#private`), and the export
+    statements in `src/index.ts`. JSDoc is allowed there, never required.
+  - Tool directives that Oxlint or TypeScript read: `oxlint-disable` comments, `@ts-expect-error`,
+    `@ts-ignore`, `@ts-nocheck`, `@ts-check`, and `/// <reference ... />` at the top of a file.
 - Express intent in code instead: names, small helpers or constants, and test names. Put
   non-obvious, renderer-specific reasoning in `docs/agents/`.
-- Disabling `local/no-comments` needs a non-empty reason:
-  `// eslint-disable-next-line local/no-comments -- <reason>`. The `local/no-comments-disable-reason`
-  rule enforces this for every disable form. Unused disable directives fail lint.
-- Lint cannot catch a disable directive that also disables `local/no-comments-disable-reason` (e.g.
-  `/* eslint-disable local/no-comments, local/no-comments-disable-reason */`) or a bare
-  `/* eslint-disable */` / `// eslint-disable-line`, since it suppresses the report about itself.
-  Such directives are forbidden by convention.
+- Disable a lint rule with `// oxlint-disable-next-line <rule> -- <reason>`. Name the rule, and do
+  not use a bare `oxlint-disable`. Unused disable directives fail lint.
 
 ## Testing
 

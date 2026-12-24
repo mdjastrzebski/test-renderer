@@ -95,7 +95,7 @@ test("onCaughtError is called when error is caught by Error Boundary", async () 
 
   expect(onCaughtError).toHaveBeenCalledTimes(1);
   expect(onCaughtError.mock.calls[0]?.[0]).toBeInstanceOf(Error);
-  expect((onCaughtError.mock.calls[0]?.[0] as Error).message).toBe("Test caught error");
+  expect(onCaughtError.mock.calls[0]?.[0]).toHaveProperty("message", "Test caught error");
 });
 
 function AsyncStatus({ promise }: { promise: Promise<void> }) {

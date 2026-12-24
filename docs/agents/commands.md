@@ -7,9 +7,9 @@ Use Bun to run repository scripts.
 - `bun run typecheck` runs `tsc --noEmit`.
 - `bun run test` runs the Jest test suite.
 - `bun run test:ci` runs tests with coverage.
-- `bun run lint` runs ESLint.
-- `bun run format` writes formatting changes with `oxfmt`.
-- `bun run format:check` checks formatting with `oxfmt`.
+- `bun run lint` runs Oxlint, with type-aware rules.
+- `bun run format` writes formatting changes and sorts imports with `oxfmt`.
+- `bun run format:check` checks formatting and import order with `oxfmt`.
 - `bun run check:dist` loads the built package through its `exports` map with plain Node (ESM and
   CJS, by self-referencing the package name), outside Jest and bundlers, to catch output that only
   resolves in tooling (e.g. extensionless subpath imports in ESM). Run `bun run build` first.
