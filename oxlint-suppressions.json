@@ -1,23 +1,4 @@
 {
-  "scripts/check-dist.mjs": {
-    "no-console": {
-      "count": 1
-    }
-  },
-  "scripts/check-react-release-guard.mjs": {
-    "no-console": {
-      "count": 2
-    },
-    "typescript/restrict-plus-operands": {
-      "count": 3
-    },
-    "typescript/restrict-template-expressions": {
-      "count": 9
-    },
-    "typescript/use-unknown-in-catch-callback-variable": {
-      "count": 1
-    }
-  },
   "src/__tests__/container.test.tsx": {
     "quality/no-chained-type-assertions": {
       "count": 4
@@ -38,18 +19,8 @@
       "count": 1
     }
   },
-  "src/__tests__/view-transition-warning.test.tsx": {
-    "no-console": {
-      "count": 3
-    }
-  },
   "src/container.ts": {
     "quality/no-unsafe-dictionary-type": {
-      "count": 1
-    }
-  },
-  "src/flush-sync.ts": {
-    "no-console": {
       "count": 1
     }
   },
@@ -60,9 +31,6 @@
   },
   "src/reconciler/core.ts": {
     "max-params": {
-      "count": 1
-    },
-    "typescript/switch-exhaustiveness-check": {
       "count": 1
     }
   },
@@ -96,9 +64,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "unicorn/no-useless-spread": {
-      "count": 1
     }
   },
   "src/reconciler/view-transitions.ts": {
@@ -111,12 +76,6 @@
   },
   "src/renderer.ts": {
     "complexity": {
-      "count": 1
-    },
-    "no-console": {
-      "count": 3
-    },
-    "typescript/switch-exhaustiveness-check": {
       "count": 1
     }
   },

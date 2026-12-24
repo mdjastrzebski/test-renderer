@@ -4,7 +4,7 @@ Use Bun to run repository scripts.
 
 - `bun run build` builds the package with `tsdown` into `dist/`.
 - `bun run dev` runs the build in watch mode.
-- `bun run typecheck` runs `tsc --noEmit`.
+- `bun run typecheck` runs `tsc` for `src` and for `scripts`.
 - `bun run test` runs the Jest test suite.
 - `bun run test:ci` runs tests with coverage.
 - `bun run lint` runs Oxlint, with type-aware rules.

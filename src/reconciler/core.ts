@@ -178,17 +178,14 @@ export const coreHostConfig = {
       });
     }
 
-    switch (instance.tag) {
-      case Tag.Instance: {
-        const testInstance = TestInstance.fromInstance(instance);
-        nodeToInstanceMap.set(testInstance, instance);
-
-        return TestInstance.getRefValue(instance);
-      }
-
-      default:
-        return null;
+    if (instance.tag === Tag.Text) {
+      return null;
     }
+
+    const testInstance = TestInstance.fromInstance(instance);
+    nodeToInstanceMap.set(testInstance, instance);
+
+    return TestInstance.getRefValue(instance);
   },
 
   prepareForCommit(_containerInfo: Container) {

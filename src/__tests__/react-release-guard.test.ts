@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 
-const scriptPath = resolve(process.cwd(), "scripts/check-react-release-guard.mjs");
+const scriptPath = resolve(process.cwd(), "scripts/check-react-release-guard.ts");
 
 describe("react release guard", () => {
   test("accepts the latest release within the supported React line", () => {

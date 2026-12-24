@@ -1,3 +1,4 @@
+import { logger } from "./logger";
 import { TestReconciler } from "./reconciler";
 
 /**
@@ -15,7 +16,7 @@ export function flushSync<R>(fn: () => R): R {
     return TestReconciler.flushSyncFromReconciler(fn);
   } finally {
     if (process.env.NODE_ENV !== "production" && TestReconciler.isAlreadyRendering()) {
-      console.error(
+      logger.error(
         "flushSync was called from inside a lifecycle method. React cannot flush when React is already rendering. Consider moving this call to a scheduler task or micro task.",
       );
     }

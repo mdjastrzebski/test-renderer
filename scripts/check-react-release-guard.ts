@@ -1,6 +1,9 @@
 import packageJson from "../package.json" with { type: "json" };
+import { logger } from "./logger.ts";
 
-function getSupportedReactRange() {
+type Semver = { major: number; minor: number; patch: number };
+
+function getSupportedReactRange(): string {
   const supportedReactRange = packageJson.testRenderer?.supportedReactRange;
 
   if (typeof supportedReactRange !== "string" || supportedReactRange.trim() === "") {
@@ -10,7 +13,7 @@ function getSupportedReactRange() {
   return supportedReactRange;
 }
 
-function parseSemver(version) {
+function parseSemver(version: string): Semver {
   const match = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(version);
 
   if (!match) {
@@ -24,7 +27,7 @@ function parseSemver(version) {
   };
 }
 
-function compareSemver(left, right) {
+function compareSemver(left: Semver, right: Semver): number {
   if (left.major !== right.major) {
     return left.major - right.major;
   }
@@ -36,7 +39,7 @@ function compareSemver(left, right) {
   return left.patch - right.patch;
 }
 
-function incrementCaretUpperBound(version) {
+function incrementCaretUpperBound(version: Semver): Semver {
   if (version.major > 0) {
     return {
       major: version.major + 1,
@@ -52,7 +55,7 @@ function incrementCaretUpperBound(version) {
   };
 }
 
-function incrementTildeUpperBound(version) {
+function incrementTildeUpperBound(version: Semver): Semver {
   return {
     major: version.major,
     minor: version.minor + 1,
@@ -60,8 +63,8 @@ function incrementTildeUpperBound(version) {
   };
 }
 
-function parseExclusiveUpperBounds(range) {
-  const upperBounds = [];
+function parseExclusiveUpperBounds(range: string): Semver[] {
+  const upperBounds: Semver[] = [];
   const lessThanMatches = range.matchAll(/<\s*(\d+\.\d+\.\d+(?:[-+][^\s|]+)?)/g);
 
   for (const match of lessThanMatches) {
@@ -81,7 +84,7 @@ function parseExclusiveUpperBounds(range) {
   return upperBounds;
 }
 
-function getSupportedReactCeiling(range) {
+function getSupportedReactCeiling(range: string): Semver {
   const upperBounds = parseExclusiveUpperBounds(range);
 
   if (upperBounds.length === 0) {
@@ -93,11 +96,11 @@ function getSupportedReactCeiling(range) {
   );
 }
 
-function formatSemver(version) {
+function formatSemver(version: Semver): string {
   return `${version.major}.${version.minor}.${version.patch}`;
 }
 
-function getSupportedLinesLabel(upperBound) {
+function getSupportedLinesLabel(upperBound: Semver): string {
   if (upperBound.patch === 0 && upperBound.minor > 0) {
     return `React ${upperBound.major}.0.x through ${upperBound.major}.${upperBound.minor - 1}.x`;
   }
@@ -109,7 +112,7 @@ function getSupportedLinesLabel(upperBound) {
   return `React versions <${formatSemver(upperBound)}`;
 }
 
-async function getLatestReactVersion() {
+async function getLatestReactVersion(): Promise<string> {
   const overriddenVersion = process.env.REACT_RELEASE_GUARD_LATEST;
 
   if (overriddenVersion) {
@@ -124,14 +127,21 @@ async function getLatestReactVersion() {
     );
   }
 
-  const metadata = await response.json();
-  const latestVersion = metadata?.["dist-tags"]?.latest;
+  return parseLatestVersion(await response.json());
+}
 
-  if (typeof latestVersion !== "string") {
-    throw new Error("Missing dist-tags.latest in react package metadata");
+function parseLatestVersion(metadata: unknown): string {
+  if (typeof metadata === "object" && metadata !== null && "dist-tags" in metadata) {
+    const distTags = metadata["dist-tags"];
+    if (typeof distTags === "object" && distTags !== null && "latest" in distTags) {
+      const { latest } = distTags;
+      if (typeof latest === "string") {
+        return latest;
+      }
+    }
   }
 
-  return latestVersion;
+  throw new Error("Missing dist-tags.latest in react package metadata");
 }
 
 async function main() {
@@ -143,7 +153,7 @@ async function main() {
   const supportedLinesLabel = getSupportedLinesLabel(supportedReactCeiling);
 
   if (compareSemver(parsedLatest, supportedReactCeiling) < 0) {
-    console.log(
+    logger.info(
       `React ${latestVersion} is still within the supported window (${supportedLinesLabel}).`,
     );
     return;
@@ -161,7 +171,7 @@ async function main() {
   throw new Error(failureLines.join("\n"));
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
+main().catch((error: unknown) => {
+  logger.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });
