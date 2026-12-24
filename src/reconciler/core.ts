@@ -42,6 +42,7 @@ export const coreHostConfig = {
 
   supportsHydration: false,
 
+  // oxlint-disable-next-line max-params -- React calls this method with positional arguments
   createInstance(
     type: Type,
     props: Props,

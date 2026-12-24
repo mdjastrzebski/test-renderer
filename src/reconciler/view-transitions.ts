@@ -72,6 +72,7 @@ export const viewTransitionHostConfig = {
     return false;
   },
 
+  // oxlint-disable-next-line max-params -- React calls this method with positional arguments
   startViewTransition(
     _suspendedState: SuspendedState | null,
     _rootContainer: Container,

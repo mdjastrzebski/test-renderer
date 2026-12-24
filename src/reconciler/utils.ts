@@ -201,26 +201,36 @@ export function deepEqual(left: unknown, right: unknown): boolean {
     return true;
   }
 
-  const leftIsArray = Array.isArray(left);
-  const rightIsArray = Array.isArray(right);
-  if (leftIsArray || rightIsArray) {
-    if (!leftIsArray || !rightIsArray || left.length !== right.length) {
-      return false;
-    }
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return areArraysEqual(left, right);
+  }
 
-    for (let i = 0; i < left.length; i++) {
-      if (!deepEqual(left[i], right[i])) {
-        return false;
-      }
-    }
-
-    return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return false;
   }
 
   if (typeof left !== "object" || typeof right !== "object" || left === null || right === null) {
     return false;
   }
 
+  return arePropertiesEqual(left, right);
+}
+
+function areArraysEqual(left: unknown[], right: unknown[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  for (let i = 0; i < left.length; i++) {
+    if (!deepEqual(left[i], right[i])) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function arePropertiesEqual(left: object, right: object): boolean {
   const leftProperties = new Map<string, unknown>(Object.entries(left));
   const rightProperties = new Map<string, unknown>(Object.entries(right));
   if (leftProperties.size !== rightProperties.size) {
