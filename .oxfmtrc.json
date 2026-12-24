@@ -1,3 +1,19 @@
 {
-  "ignorePatterns": ["references/**"]
+  "ignorePatterns": ["references/**"],
+  "overrides": [
+    {
+      "files": ["**/*.md"],
+      "options": { "sortImports": false }
+    }
+  ],
+  "sortImports": {
+    "groups": [
+      "side_effect",
+      { "newlinesBetween": false },
+      "builtin",
+      { "newlinesBetween": false },
+      ["external", "internal", "subpath", "unknown"],
+      ["parent", "sibling", "index"]
+    ]
+  }
 }

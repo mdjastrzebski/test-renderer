@@ -133,7 +133,7 @@ export function createRoot(options?: RootOptions): Root {
   const concurrentUpdatesByDefaultOverride = false;
   const transitionCallbacks = null;
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- createContainer returns OpaqueRoot, typed as any
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- createContainer returns OpaqueRoot, typed as any
   let containerFiber = TestReconciler.createContainer(
     root.container,
     ConcurrentRoot,

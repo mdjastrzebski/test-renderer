@@ -24,7 +24,7 @@ import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 import type { JsonNode } from "../to-json";
 
 declare module "react" {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
+  // oxlint-disable-next-line typescript/no-namespace
   namespace JSX {
     interface IntrinsicElements {
       list: { id?: string; children?: ReactNode; ref?: Ref<object | null> };

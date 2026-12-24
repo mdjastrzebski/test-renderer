@@ -10,7 +10,7 @@ export type JsonNode = JsonElement | string;
  */
 export type JsonElement = {
   type: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   props: Record<string, any>;
   children: JsonNode[];
   $$typeof: symbol;
