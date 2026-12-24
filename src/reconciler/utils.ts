@@ -197,23 +197,17 @@ export function deepEqual(left: unknown, right: unknown): boolean {
     return true;
   }
 
-  if (typeof left === "function" && typeof right === "function") {
-    return true;
+  if (typeof left === "function") {
+    return typeof right === "function";
   }
 
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return areArraysEqual(left, right);
+  if (Array.isArray(left)) {
+    return Array.isArray(right) && areArraysEqual(left, right);
   }
 
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return false;
-  }
-
-  if (typeof left !== "object" || typeof right !== "object" || left === null || right === null) {
-    return false;
-  }
-
-  return arePropertiesEqual(left, right);
+  return (
+    isObject(left) && isObject(right) && !Array.isArray(right) && arePropertiesEqual(left, right)
+  );
 }
 
 function areArraysEqual(left: unknown[], right: unknown[]): boolean {
@@ -230,22 +224,24 @@ function areArraysEqual(left: unknown[], right: unknown[]): boolean {
   return true;
 }
 
-function arePropertiesEqual(left: object, right: object): boolean {
+function arePropertiesEqual(
+  left: Record<string, unknown>,
+  right: Record<string, unknown>,
+): boolean {
   const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
-  if (leftKeys.length !== rightKeys.length) {
+  if (leftKeys.length !== Object.keys(right).length) {
     return false;
   }
 
   for (const key of leftKeys) {
-    if (
-      !(key in right) ||
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both values are objects, and the key comes from Object.keys
-      !deepEqual((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key])
-    ) {
+    if (!(key in right) || !deepEqual(left[key], right[key])) {
       return false;
     }
   }
 
   return true;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
