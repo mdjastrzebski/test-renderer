@@ -10,3 +10,5 @@ export const DiscreteEventPriority = 2;
 export const ContinuousEventPriority = 8;
 export const DefaultEventPriority = 32;
 export const IdleEventPriority = 0b0010000000000000000000000000000;
+
+export const REACT_CONTEXT_TYPE = Symbol.for("react.context");
