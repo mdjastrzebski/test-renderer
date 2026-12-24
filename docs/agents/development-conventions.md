@@ -5,8 +5,7 @@
 - Project tests use `jest` with `ts-jest`.
 - Linting uses Oxlint with the `node` preset of
   [`@callstack/oxlint-preset`](https://github.com/callstack/oxlint-preset) (`oxlint.config.ts`).
-  Rules that need types run through `tsrs`. `oxlint-suppressions.json` is the baseline of old
-  reports: it can only get smaller.
+  Rules that need types run through `tsrs`.
 - In `src/**`, write to the console only through `src/logger.ts`. Files in `scripts/**` can use
   `console`.
 - Formatting and import order use `oxfmt` through package scripts.

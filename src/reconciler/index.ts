@@ -29,6 +29,7 @@ export type {
   InternalNode,
   InternalRoot,
   Props,
+  RootConfig,
   TextInstance,
   TextValidationInfo,
   TransformHiddenInstanceProps,

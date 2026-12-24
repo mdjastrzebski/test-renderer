@@ -7,6 +7,7 @@ import type {
   CreateRefValue,
   ElementValidationInfo,
   InternalRoot,
+  RootConfig,
   TextValidationInfo,
   TransformHiddenInstanceProps,
 } from "./reconciler";
@@ -121,14 +122,7 @@ export type Root = {
 export function createRoot(options?: RootOptions): Root {
   measureStart("createRoot");
 
-  let root: InternalRoot | null = createInternalRoot({
-    textComponentTypes: options?.textComponentTypes,
-    publicTextComponentTypes: options?.publicTextComponentTypes,
-    transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
-    createRefValue: options?.createRefValue,
-    validateElement: options?.validateElement,
-    validateText: options?.validateText,
-  });
+  let root: InternalRoot | null = createInternalRoot(getRootConfig(options));
 
   const hydrationCallbacks = null;
   const concurrentUpdatesByDefaultOverride = false;
@@ -194,6 +188,17 @@ export function createRoot(options?: RootOptions): Root {
 
       return TestInstance.fromInstance(root.container);
     },
+  };
+}
+
+function getRootConfig(options: RootOptions | undefined): RootConfig {
+  return {
+    textComponentTypes: options?.textComponentTypes,
+    publicTextComponentTypes: options?.publicTextComponentTypes,
+    transformHiddenInstanceProps: options?.transformHiddenInstanceProps,
+    createRefValue: options?.createRefValue,
+    validateElement: options?.validateElement,
+    validateText: options?.validateText,
   };
 }
 

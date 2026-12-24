@@ -104,6 +104,7 @@ export const mutationHostConfig = {
     mark("reconciler/commitMount", { type });
   },
 
+  // oxlint-disable-next-line max-params -- React calls this method with positional arguments
   commitUpdate(
     instance: Instance,
     type: Type,
