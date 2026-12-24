@@ -72,7 +72,7 @@ export function bindContainerToRoot(container: Container, root: InternalRoot): v
 
 export function markRootUnmounted(root: InternalRoot): void {
   root.isUnmounted = true;
-  for (const container of [...root.attachedContainers]) {
+  for (const container of root.attachedContainers) {
     detachContainerFromParent(container);
   }
 }

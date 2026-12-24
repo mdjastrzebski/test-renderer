@@ -8,4 +8,5 @@ export default defineConfig({
   rules: {
     "no-excuses/no-comments": ["error", { jsdoc: "public", entries: ["src/index.ts"] }],
   },
+  overrides: [{ files: ["scripts/**"], rules: { "no-console": "off" } }],
 });

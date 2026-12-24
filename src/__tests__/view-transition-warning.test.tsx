@@ -1,4 +1,4 @@
-import { beforeEach, expect } from "@jest/globals";
+import { beforeEach, expect, jest } from "@jest/globals";
 import * as React from "react";
 
 import { createRoot } from "../renderer";
@@ -12,11 +12,7 @@ beforeEach(() => {
 testGateReact19_3(
   "ViewTransition finishes before the next plain update, which does not warn about a cancelled transition",
   async () => {
-    const warnings: string[] = [];
-    const originalWarn = console.warn;
-    console.warn = (...args: unknown[]) => {
-      warnings.push(String(args[0]));
-    };
+    const consoleWarn = jest.spyOn(console, "warn").mockImplementation(() => {});
 
     let setLabel: React.Dispatch<React.SetStateAction<string>> | undefined;
 
@@ -42,9 +38,9 @@ testGateReact19_3(
         setLabel?.("C");
       });
 
-      expect(warnings).toEqual([]);
+      expect(consoleWarn).not.toHaveBeenCalled();
     } finally {
-      console.warn = originalWarn;
+      consoleWarn.mockRestore();
     }
   },
 );

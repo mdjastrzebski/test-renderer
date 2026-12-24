@@ -1,6 +1,7 @@
 import { isValidElement, type ReactElement } from "react";
 import { ConcurrentRoot } from "react-reconciler/constants.js";
 
+import { logger } from "./logger";
 import { measureEnd, measureStart } from "./performance";
 import type {
   CreateRefValue,
@@ -14,13 +15,13 @@ import { createInternalRoot, markRootUnmounted } from "./reconciler/utils";
 import { TestInstance } from "./test-instance";
 
 const defaultOnUncaughtError = (error: unknown, errorInfo: ErrorInfo) => {
-  console.error("Uncaught error:", error, errorInfo);
+  logger.error("Uncaught error:", error, errorInfo);
 };
 const defaultOnCaughtError = (error: unknown, errorInfo: ErrorInfo) => {
-  console.error("Caught error:", error, errorInfo);
+  logger.error("Caught error:", error, errorInfo);
 };
 const defaultOnRecoverableError = (error: unknown, errorInfo: ErrorInfo) => {
-  console.error("Recoverable error:", error, errorInfo);
+  logger.error("Recoverable error:", error, errorInfo);
 };
 const defaultOnDefaultTransitionIndicator = () => {};
 
@@ -217,16 +218,5 @@ function formatInvalidRootValue(value: unknown): string {
     return "an array";
   }
 
-  switch (typeof value) {
-    case "string":
-      return "a string";
-    case "number":
-      return "a number";
-    case "boolean":
-      return "a boolean";
-    case "undefined":
-      return "undefined";
-    default:
-      return `a ${typeof value}`;
-  }
+  return value === undefined ? "undefined" : `a ${typeof value}`;
 }

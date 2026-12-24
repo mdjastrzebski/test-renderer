@@ -7,6 +7,8 @@
   [`@callstack/oxlint-preset`](https://github.com/callstack/oxlint-preset) (`oxlint.config.ts`).
   Rules that need types run through `tsrs`. `oxlint-suppressions.json` is the baseline of old
   reports: it can only get smaller.
+- In `src/**`, write to the console only through `src/logger.ts`. Files in `scripts/**` can use
+  `console`.
 - Formatting and import order use `oxfmt` through package scripts.
 - No code comments in `src/**` (tests included) and `scripts/**`, enforced by the
   `no-excuses/no-comments` rule of

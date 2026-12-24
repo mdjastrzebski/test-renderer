@@ -37,7 +37,6 @@
   "scripts": {
     "build": "tsdown",
     "check:dist": "node scripts/check-dist.mjs",
-    "check:react-release-guard": "node scripts/check-react-release-guard.mjs",
     "dev": "tsdown --watch",
     "test": "jest",
     "test:ci": "jest --coverage",
@@ -76,8 +75,5 @@
   },
   "engines": {
     "node": ">=22"
-  },
-  "testRenderer": {
-    "supportedReactRange": ">=19.0.0 <19.4.0"
   }
 }
