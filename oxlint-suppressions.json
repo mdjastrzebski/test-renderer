@@ -1,0 +1,149 @@
+{
+  "scripts/check-dist.mjs": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "scripts/check-react-release-guard.mjs": {
+    "no-console": {
+      "count": 2
+    },
+    "typescript/restrict-plus-operands": {
+      "count": 3
+    },
+    "typescript/restrict-template-expressions": {
+      "count": 9
+    },
+    "typescript/use-unknown-in-catch-callback-variable": {
+      "count": 1
+    }
+  },
+  "src/__tests__/container.test.tsx": {
+    "quality/no-chained-type-assertions": {
+      "count": 4
+    }
+  },
+  "src/__tests__/portal.test.tsx": {
+    "quality/no-chained-type-assertions": {
+      "count": 3
+    }
+  },
+  "src/__tests__/ref-value.test.tsx": {
+    "quality/no-chained-type-assertions": {
+      "count": 2
+    }
+  },
+  "src/__tests__/renderer.test.tsx": {
+    "quality/no-chained-type-assertions": {
+      "count": 1
+    }
+  },
+  "src/__tests__/view-transition-warning.test.tsx": {
+    "no-console": {
+      "count": 3
+    }
+  },
+  "src/container.ts": {
+    "quality/no-unsafe-dictionary-type": {
+      "count": 1
+    }
+  },
+  "src/flush-sync.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "src/performance.ts": {
+    "quality/no-unsafe-dictionary-type": {
+      "count": 2
+    }
+  },
+  "src/reconciler/core.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "typescript/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/reconciler/misc.ts": {
+    "quality/no-chained-type-assertions": {
+      "count": 2
+    },
+    "typescript/no-unsafe-type-assertion": {
+      "count": 4
+    }
+  },
+  "src/reconciler/mutation.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/reconciler/types.ts": {
+    "quality/no-unknown-type-aliases": {
+      "count": 5
+    },
+    "quality/no-unsafe-dictionary-type": {
+      "count": 8
+    }
+  },
+  "src/reconciler/utils.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "quality/no-unsafe-dictionary-type": {
+      "count": 3
+    },
+    "typescript/no-unsafe-type-assertion": {
+      "count": 2
+    },
+    "unicorn/no-useless-spread": {
+      "count": 1
+    }
+  },
+  "src/reconciler/view-transitions.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "quality/no-unknown-returns": {
+      "count": 1
+    }
+  },
+  "src/renderer.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 3
+    },
+    "typescript/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/test-instance.ts": {
+    "quality/no-unsafe-dictionary-type": {
+      "count": 1
+    }
+  },
+  "src/test-utils/errors.ts": {
+    "quality/no-unknown-returns": {
+      "count": 3
+    },
+    "typescript/no-unsafe-type-assertion": {
+      "count": 2
+    }
+  },
+  "src/test-utils/render.ts": {
+    "quality/no-unsafe-dictionary-type": {
+      "count": 1
+    },
+    "typescript/no-unsafe-type-assertion": {
+      "count": 1
+    }
+  },
+  "src/to-json.ts": {
+    "quality/no-unsafe-dictionary-type": {
+      "count": 1
+    }
+  }
+}

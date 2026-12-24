@@ -24,7 +24,6 @@ import { act, renderWithAct, unmountWithAct } from "../test-utils/render";
 import type { JsonNode } from "../to-json";
 
 declare module "react" {
-  // oxlint-disable-next-line typescript/no-namespace -- React declares JSX as a namespace, so the augmentation must too
   namespace JSX {
     interface IntrinsicElements {
       list: { id?: string; children?: ReactNode; ref?: Ref<object | null> };

@@ -165,7 +165,7 @@ export const coreHostConfig = {
     const isInsideText = Boolean(parentHostContext.root.config.textComponentTypes?.includes(type));
     return {
       ...parentHostContext,
-      type: type,
+      type,
       isInsideText,
       parent: { kind: "element", type },
     };

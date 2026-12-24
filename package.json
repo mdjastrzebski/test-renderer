@@ -41,7 +41,7 @@
     "dev": "tsdown --watch",
     "test": "jest",
     "test:ci": "jest --coverage",
-    "lint": "oxlint .",
+    "lint": "oxlint",
     "typecheck": "tsc --noEmit",
     "test:watch": "jest --watch",
     "validate": "bun run typecheck && bun run test && bun run lint && bun run format:check",
@@ -55,6 +55,7 @@
     "react-reconciler": "~0.34.0"
   },
   "devDependencies": {
+    "@callstack/oxlint-preset": "^0.1.0",
     "@jest/globals": "^30.5.2",
     "@release-it/conventional-changelog": "^12.0.2",
     "@types/jest": "^30.0.0",
@@ -63,12 +64,11 @@
     "jest": "^30.5.2",
     "oxfmt": "^0.84.0",
     "oxlint": "1.99.0",
-    "oxlint-plugin-no-excuses": "^0.1.0",
-    "oxlint-tsgolint": "7.1.2000",
     "react": "^19.3.1",
     "release-it": "^21.3.0",
     "ts-jest": "^29.4.15",
     "tsdown": "^0.23.11",
+    "tsrs": "^7.1.0",
     "typescript": "~6.0.3"
   },
   "peerDependencies": {
