@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript"],
+  "jsPlugins": ["oxlint-plugin-no-excuses"],
   "categories": {
     "correctness": "off"
   },
@@ -13,6 +14,7 @@
   },
   "ignorePatterns": ["dist/**", "coverage/**", "references/**", "*.config.{js,ts}"],
   "rules": {
+    "no-excuses/no-comments": ["error", { "entries": ["src/index.ts"] }],
     "for-direction": "error",
     "no-async-promise-executor": "error",
     "no-case-declarations": "error",

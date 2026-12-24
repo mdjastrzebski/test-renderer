@@ -40,7 +40,7 @@ export class TestInstance {
    * The element's props object. Empty for the root container, and the props passed to
    * `createContainer` for a portal container.
    */
-  // oxlint-disable-next-line typescript/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any -- props can have any type, and callers read them without casts
   get props(): Record<string, any> {
     return isRootContainer(this.instance) ? {} : this.instance.props;
   }

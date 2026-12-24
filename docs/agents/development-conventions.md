@@ -6,17 +6,21 @@
 - Linting uses Oxlint (`.oxlintrc.json`). Rules that need types run through `oxlint-tsgolint`, for
   `src/**` only.
 - Formatting and import order use `oxfmt` through package scripts.
-- No code comments in `src/**` (tests included) and `scripts/**`. Lint does not check this now.
-  Allowed exceptions:
-  - JSDoc (`/** ... */`) directly before a public declaration: anything exported from
-    `src/index.ts`, its public members (not `private`, `protected` or `#private`), and the export
-    statements in `src/index.ts`. JSDoc is allowed there, never required.
-  - Tool directives that Oxlint or TypeScript read: `oxlint-disable` comments, `@ts-expect-error`,
-    `@ts-ignore`, `@ts-nocheck`, `@ts-check`, and `/// <reference ... />` at the top of a file.
+- No code comments in `src/**` (tests included) and `scripts/**`, enforced by the
+  `no-excuses/no-comments` rule of
+  [`oxlint-plugin-no-excuses`](https://github.com/mdjastrzebski/oxlint-plugin-no-excuses). Allowed
+  exceptions:
+  - JSDoc (`/** ... */`) on the public API: anything exported from `src/index.ts`, its members (not
+    `private` or `#private`), and types in the same file that its signatures use. JSDoc is allowed
+    there, never required.
+  - Tool directives. Those that suppress a check, such as `oxlint-disable-next-line` or
+    `@ts-expect-error`, need a reason in the same comment: `-- <reason>`.
+  - Comments with a link to an issue, a pull request or an RFC, and license headers.
 - Express intent in code instead: names, small helpers or constants, and test names. Put
   non-obvious, renderer-specific reasoning in `docs/agents/`.
 - Disable a lint rule with `// oxlint-disable-next-line <rule> -- <reason>`. Name the rule, and do
-  not use a bare `oxlint-disable`. Unused disable directives fail lint.
+  not use a bare `oxlint-disable`, because it also hides the comment rule. Unused disable directives
+  fail lint.
 
 ## Testing
 
