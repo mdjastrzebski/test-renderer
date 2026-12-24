@@ -20,6 +20,15 @@ Project docs:
 - [Commands](./docs/agents/commands.md)
 - [Versioning](./docs/versioning.md)
 
+Lint:
+
+- Before you finish a task, run `bun run lint` from the repository root. Repair all new reports.
+- Do not turn off rules, and do not add disable comments. If a rule is wrong for the code, stop and explain why.
+- Do not delete a comment only to pass lint. First move its information to a name, a type or a test. If this is not possible, ask.
+- Do not run `oxlint --suppress-all`, although Oxlint suggests it. Do not add entries to `oxlint-suppressions.json`, and do not increase its numbers.
+- If you repair old reports, run `bunx oxlint --prune-suppressions`, then run `bun run lint` again.
+- If you rename a file, change its path in `oxlint-suppressions.json`.
+
 PR draft workflow:
 
 - Keep `PR.md` at the repository root aligned with the current branch diff relative to `origin/main`, using the structure from `.github/pull_request_template.md`.
