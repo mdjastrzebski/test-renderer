@@ -10,7 +10,7 @@ export type JsonNode = JsonElement | string;
  */
 export type JsonElement = {
   type: string;
-  // oxlint-disable-next-line typescript/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any -- props can have any type, and callers read them without casts
   props: Record<string, any>;
   children: JsonNode[];
   $$typeof: symbol;
