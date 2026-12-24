@@ -231,14 +231,18 @@ function areArraysEqual(left: unknown[], right: unknown[]): boolean {
 }
 
 function arePropertiesEqual(left: object, right: object): boolean {
-  const leftProperties = new Map<string, unknown>(Object.entries(left));
-  const rightProperties = new Map<string, unknown>(Object.entries(right));
-  if (leftProperties.size !== rightProperties.size) {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) {
     return false;
   }
 
-  for (const [key, value] of leftProperties) {
-    if (!rightProperties.has(key) || !deepEqual(value, rightProperties.get(key))) {
+  for (const key of leftKeys) {
+    if (
+      !(key in right) ||
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both values are objects, and the key comes from Object.keys
+      !deepEqual((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key])
+    ) {
       return false;
     }
   }
