@@ -22,6 +22,7 @@ describe("deepEqual", () => {
       ),
     ).toBe(true);
     expect(deepEqual(() => 1, "not a function")).toBe(false);
+    expect(deepEqual("not a function", () => 1)).toBe(false);
   });
 
   test("compares arrays element-wise, order-sensitive", () => {
@@ -30,12 +31,15 @@ describe("deepEqual", () => {
     expect(deepEqual([1, 2], [1, 2, 3])).toBe(false);
     expect(deepEqual([], [])).toBe(true);
     expect(deepEqual([1, 2], { 0: 1, 1: 2 })).toBe(false);
+    expect(deepEqual({ 0: 1, 1: 2 }, [1, 2])).toBe(false);
   });
 
   test("compares plain objects regardless of key order", () => {
     expect(deepEqual({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
     expect(deepEqual({ a: 1, b: 2 }, { a: 1, b: 3 })).toBe(false);
     expect(deepEqual({ a: 1 }, { a: 1, b: 2 })).toBe(false);
+    expect(deepEqual({ a: undefined }, { b: undefined })).toBe(false);
+    expect(deepEqual({ a: 1 }, null)).toBe(false);
   });
 
   test("compares nested structures recursively", () => {
