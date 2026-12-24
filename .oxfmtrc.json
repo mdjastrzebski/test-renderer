@@ -1,5 +1,5 @@
 {
-  "ignorePatterns": ["references/**"],
+  "ignorePatterns": ["references/**", "oxlint-suppressions.json"],
   "overrides": [
     {
       "files": ["**/*.md"],
