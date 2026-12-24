@@ -1,5 +1,4 @@
 import packageJson from "../package.json" with { type: "json" };
-import { logger } from "./logger.ts";
 
 type Semver = { major: number; minor: number; patch: number };
 
@@ -153,7 +152,7 @@ async function main() {
   const supportedLinesLabel = getSupportedLinesLabel(supportedReactCeiling);
 
   if (compareSemver(parsedLatest, supportedReactCeiling) < 0) {
-    logger.info(
+    console.log(
       `React ${latestVersion} is still within the supported window (${supportedLinesLabel}).`,
     );
     return;
@@ -172,6 +171,6 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  logger.error(error instanceof Error ? error.message : error);
+  console.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });

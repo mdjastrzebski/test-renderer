@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-import { logger } from "./logger.ts";
-
 const require = createRequire(import.meta.url);
 const React = require("react");
 
@@ -30,5 +28,5 @@ for (const [format, { createRoot }] of Object.entries(entriesBySelfReference)) {
     root.unmount();
   });
 
-  logger.info(`${format}: ok`);
+  console.log(`${format}: ok`);
 }
