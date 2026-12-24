@@ -295,8 +295,9 @@ test("an error thrown by createRefValue propagates from refValue and the next re
 });
 
 test("createRefValue returning a primitive fails the commit with a clear error", async () => {
-  const createRefValue = jest.fn(() => "not-an-object" as unknown as object);
+  const createRefValue = jest.fn(() => "not-an-object");
 
+  // @ts-expect-error: tests an invalid value
   const root = createRoot({ createRefValue });
   await expect(renderWithAct(root, <div ref={() => {}} />)).rejects.toThrow(
     "createRefValue must return an object, null, or undefined, but returned string for <div>.",
@@ -304,8 +305,9 @@ test("createRefValue returning a primitive fails the commit with a clear error",
 });
 
 test("createRefValue returning a primitive throws from refValue and nothing is cached", async () => {
-  const createRefValue = jest.fn(() => 42 as unknown as object);
+  const createRefValue = jest.fn(() => 42);
 
+  // @ts-expect-error: tests an invalid value
   const root = createRoot({ createRefValue });
   await renderWithAct(root, <div />);
   const element = getRootInstance(root);

@@ -219,9 +219,10 @@ test.each([
 ])("rejects rendering a %s at the root", async (_label, input, formattedValue) => {
   const renderer = createRoot();
 
-  await expect(() =>
-    renderWithAct(renderer, input as unknown as React.ReactElement),
-  ).rejects.toThrow(
+  await expect(() => {
+    // @ts-expect-error: tests an invalid value
+    return renderWithAct(renderer, input);
+  }).rejects.toThrow(
     `root.render(...) expects a React element. Fragments are supported, but received ${formattedValue}.`,
   );
 });

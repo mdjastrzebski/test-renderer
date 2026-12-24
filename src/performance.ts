@@ -2,7 +2,9 @@ declare global {
   var TEST_RENDERER_ENABLE_PROFILING: boolean | undefined;
 }
 
-export function mark(name: string, details?: Record<string, unknown>): void {
+type PerformanceDetails = Record<string, unknown>;
+
+export function mark(name: string, details?: PerformanceDetails): void {
   if (!globalThis.TEST_RENDERER_ENABLE_PROFILING) {
     return;
   }
@@ -18,7 +20,7 @@ export function measureStart(name: string): void {
   performance.mark(`test-renderer/${name}:start`);
 }
 
-export function measureEnd(name: string, details?: Record<string, unknown>): void {
+export function measureEnd(name: string, details?: PerformanceDetails): void {
   if (!globalThis.TEST_RENDERER_ENABLE_PROFILING) {
     return;
   }

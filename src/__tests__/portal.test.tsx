@@ -316,13 +316,20 @@ test("unmounting a portal and then the root leaves no portal children or parent 
 });
 
 test("createPortal rejects targets that are not portal containers", async () => {
-  expect(() => createPortal(<li />, {} as unknown as TestInstance)).toThrow(
+  expect(() => {
+    // @ts-expect-error: tests an invalid value
+    createPortal(<li />, {});
+  }).toThrow(
     "createPortal(...): target must be a portal container from createContainer, but received an object ([object Object]).",
   );
-  expect(() => createPortal(<li />, null as unknown as TestInstance)).toThrow("but received null.");
-  expect(() => createPortal(<li />, "section" as unknown as TestInstance)).toThrow(
-    "but received a string.",
-  );
+  expect(() => {
+    // @ts-expect-error: tests an invalid value
+    createPortal(<li />, null);
+  }).toThrow("but received null.");
+  expect(() => {
+    // @ts-expect-error: tests an invalid value
+    createPortal(<li />, "section");
+  }).toThrow("but received a string.");
 
   class FakeNativeView {
     readonly isNativeView = true;

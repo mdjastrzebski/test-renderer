@@ -230,6 +230,7 @@ export function deepEqual(left: unknown, right: unknown): boolean {
   for (const key of leftKeys) {
     if (
       !(key in right) ||
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both values are objects, and the key comes from Object.keys
       !deepEqual((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key])
     ) {
       return false;

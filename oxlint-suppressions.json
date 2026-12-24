@@ -1,45 +1,7 @@
 {
-  "src/__tests__/container.test.tsx": {
-    "quality/no-chained-type-assertions": {
-      "count": 4
-    }
-  },
-  "src/__tests__/portal.test.tsx": {
-    "quality/no-chained-type-assertions": {
-      "count": 3
-    }
-  },
-  "src/__tests__/ref-value.test.tsx": {
-    "quality/no-chained-type-assertions": {
-      "count": 2
-    }
-  },
-  "src/__tests__/renderer.test.tsx": {
-    "quality/no-chained-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/container.ts": {
-    "quality/no-unsafe-dictionary-type": {
-      "count": 1
-    }
-  },
-  "src/performance.ts": {
-    "quality/no-unsafe-dictionary-type": {
-      "count": 2
-    }
-  },
   "src/reconciler/core.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "src/reconciler/misc.ts": {
-    "quality/no-chained-type-assertions": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 4
     }
   },
   "src/reconciler/mutation.ts": {
@@ -47,61 +9,18 @@
       "count": 1
     }
   },
-  "src/reconciler/types.ts": {
-    "quality/no-unknown-type-aliases": {
-      "count": 5
-    },
-    "quality/no-unsafe-dictionary-type": {
-      "count": 8
-    }
-  },
   "src/reconciler/utils.ts": {
     "complexity": {
       "count": 1
-    },
-    "quality/no-unsafe-dictionary-type": {
-      "count": 3
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/reconciler/view-transitions.ts": {
     "max-params": {
       "count": 1
-    },
-    "quality/no-unknown-returns": {
-      "count": 1
     }
   },
   "src/renderer.ts": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/test-instance.ts": {
-    "quality/no-unsafe-dictionary-type": {
-      "count": 1
-    }
-  },
-  "src/test-utils/errors.ts": {
-    "quality/no-unknown-returns": {
-      "count": 3
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "src/test-utils/render.ts": {
-    "quality/no-unsafe-dictionary-type": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/to-json.ts": {
-    "quality/no-unsafe-dictionary-type": {
       "count": 1
     }
   }
