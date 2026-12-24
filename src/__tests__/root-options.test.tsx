@@ -1,6 +1,7 @@
-import { beforeEach, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { Component, Suspense, use, useEffect, useId } from "react";
 
+import { flushSync } from "../flush-sync";
 import type { Props } from "../reconciler";
 import { createRoot } from "../renderer";
 import { act, renderWithAct } from "../test-utils/render";
@@ -209,4 +210,75 @@ test("transformHiddenInstanceProps keeps hidden instances in JSON output", async
       </div>
     </>
   `);
+});
+
+describe("default error handlers", () => {
+  let consoleError: jest.SpiedFunction<typeof console.error>;
+
+  beforeEach(() => {
+    consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  test("log an error caught by an Error Boundary", async () => {
+    const error = new Error("Test caught error");
+    function Thrower(): never {
+      throw error;
+    }
+
+    await renderWithAct(
+      createRoot(),
+      <ErrorBoundary fallback={null}>
+        <Thrower />
+      </ErrorBoundary>,
+    );
+
+    expect(consoleError).toHaveBeenCalledWith(
+      "Caught error:",
+      error,
+      expect.objectContaining({ componentStack: expect.any(String) }),
+    );
+  });
+
+  test("log an uncaught error outside act", () => {
+    global.IS_REACT_ACT_ENVIRONMENT = false;
+    const error = new Error("Test uncaught error");
+    function Thrower(): never {
+      throw error;
+    }
+
+    const root = createRoot();
+    flushSync(() => {
+      root.render(<Thrower />);
+    });
+
+    expect(consoleError).toHaveBeenCalledWith(
+      "Uncaught error:",
+      error,
+      expect.objectContaining({ componentStack: expect.any(String) }),
+    );
+  });
+
+  test("log an error that React recovers from", async () => {
+    let shouldThrow = true;
+    function ThrowsOnce() {
+      if (shouldThrow) {
+        shouldThrow = false;
+        throw new Error("Test recoverable error");
+      }
+
+      return <div />;
+    }
+
+    await renderWithAct(createRoot(), <ThrowsOnce />);
+
+    expect(consoleError).toHaveBeenCalledWith(
+      "Recoverable error:",
+      expect.any(Error),
+      expect.objectContaining({ componentStack: expect.any(String) }),
+    );
+  });
 });
