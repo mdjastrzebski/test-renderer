@@ -25,6 +25,12 @@
   not use a bare `oxlint-disable`, because it also hides the comment rule. Unused disable directives
   fail lint.
 
+## Dependency overrides
+
+- `glob` and `minimatch` have `overrides` in `package.json`, because Jest 30 and `test-exclude` do
+  not allow the versions without known vulnerabilities. Remove each override when `bun audit` stays
+  clean without it.
+
 ## Testing
 
 - Test that Test Renderer is implemented correctly, not how React or `react-reconciler` behave. A
