@@ -8,6 +8,10 @@ All notable changes to `test-renderer` are documented in this file.
 
 - `validateElement` and `validateText` root options, with `ElementValidationInfo`, `TextValidationInfo` and `ValidationParent` types, to reject a host element or a text node when React creates or updates it
 
+### Bug Fixes
+
+- Published CommonJS type declarations, so TypeScript consumers using `node16` module resolution can import `test-renderer` from CommonJS files
+
 ## [1.3.3](https://github.com/mdjastrzebski/test-renderer/compare/v1.3.2...v1.3.3) (2026-12-07)
 
 ### Features
